@@ -92,6 +92,19 @@ export default function VendorsPage() {
             </article>
           ))}
         </div>
+        <div className="mt-8 rounded-2xl border border-[#f06435]/40 bg-[#fff0e8] p-6 shadow-sm sm:p-8">
+          <p className="text-xs font-black uppercase tracking-[.2em] text-[#f06435]">Limited-time founding offer</p>
+          <h3 className="mt-3 text-2xl font-black sm:text-3xl">Founding Vendor Special — Lifetime Premier</h3>
+          <p className="mt-3 max-w-3xl leading-7 text-[#59645f]">
+            For a limited time, founding vendors can skip the monthly bill entirely. Get Gold Premier benefits for life with a single one-time payment of $149 — pay once, and your featured listing, featured badge, and visibility boost on the StreetSpot map are yours to keep. No monthly payments, ever.
+          </p>
+          <p className="mt-3 max-w-3xl leading-7 text-[#59645f]">
+            This is a limited-time founding offer. When it ends, Lifetime Premier goes away and Gold Premier is monthly-only again at $29.99/month.
+          </p>
+          <Link href="/api/billing/checkout?plan=lifetime" className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f06435] px-5 py-3 text-sm font-black text-white transition hover:brightness-105">
+            Claim Lifetime Premier — $149 one-time <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </section>
 
       <section className="border-t border-[#e1e5dc] bg-white">
