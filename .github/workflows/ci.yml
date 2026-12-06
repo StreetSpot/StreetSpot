@@ -57,14 +57,25 @@ jobs:
         env:
           STREETSPOT_SMOKE_BASE_URL: http://127.0.0.1:3100
         run: |
-          pnpm start -- --hostname 127.0.0.1 --port 3100 > /tmp/streetspot-next.log 2>&1 &
+          pnpm run start --hostname 127.0.0.1 --port 3100 > /tmp/streetspot-next.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
           for attempt in $(seq 1 30); do
             if curl --silent --fail http://127.0.0.1:3100/agents/login > /dev/null; then
+              ready=1
               break
             fi
             sleep 2
           done
-          curl --silent --fail http://127.0.0.1:3100/agents/login > /dev/null
-          pnpm run smoke:auth
+          if [[ "$ready" -ne 1 ]]; then
+            echo "Next.js server did not become ready. Server log:"
+            cat /tmp/streetspot-next.log
+            exit 1
+          fi
+          pnpm run smoke:auth || {
+            status=$?
+            echo "Access-control smoke test failed. Server log:"
+            cat /tmp/streetspot-next.log
+            exit "$status"
+          }
