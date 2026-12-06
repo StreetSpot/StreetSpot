@@ -23,8 +23,6 @@ jobs:
     name: Typecheck and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      STREETSPOT_AGENT_ACCESS_PASSWORD: ci-only-password-not-for-production-12345
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -40,6 +38,12 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Generate ephemeral agent smoke-test credential
+        shell: bash
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          printf 'STREETSPOT_AGENT_ACCESS_PASSWORD=%s\n' "$secret" >> "$GITHUB_ENV"
       - name: Verify migration history and least-privilege grants
         run: pnpm run check:migration-grants
       - name: Lint
@@ -51,7 +55,6 @@ jobs:
       - name: Smoke-test protected agent routes
         shell: bash
         env:
-          STREETSPOT_AGENT_ACCESS_PASSWORD: ci-only-password-not-for-production-12345
           STREETSPOT_SMOKE_BASE_URL: http://127.0.0.1:3100
         run: |
           pnpm start -- --hostname 127.0.0.1 --port 3100 > /tmp/streetspot-next.log 2>&1 &
