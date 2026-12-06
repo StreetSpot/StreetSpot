@@ -4,15 +4,16 @@ import { errorResponse, requireUser, supabaseFetch, supabaseServiceFetch } from 
 export const dynamic = "force-dynamic"
 
 const paymentLinks: Record<string, { url: string; audience: "vendor" | "theme" | "host" }> = {
-  bronze: { url: "https://buy.stripe.com/7sYdRb77I9hCdzSf281VK07", audience: "vendor" },
-  silver: { url: "https://buy.stripe.com/bJe7sNcs28dy3ZibPW1VK08", audience: "vendor" },
-  gold: { url: "https://buy.stripe.com/14A8wR77IdxScvObPW1VK09", audience: "vendor" },
-  street_style: { url: "https://buy.stripe.com/bJe6oJeAa51m9jCaLS1VK04", audience: "theme" },
-  creator: { url: "https://buy.stripe.com/00wdRb2RsgK4anGbPW1VK05", audience: "theme" },
-  brand_studio: { url: "https://buy.stripe.com/7sY00lajU2TeeDWcU01VK06", audience: "theme" },
-  event_invite: { url: "https://buy.stripe.com/3cI4gBfEegK4cvOcU01VK0a", audience: "host" },
-  event_hosted: { url: "https://buy.stripe.com/6oUaEZ1NogK41Ra1bi1VK0b", audience: "host" },
-  event_signature: { url: "https://buy.stripe.com/28EdRbbnY65q7bu07e1VK0c", audience: "host" },
+  bronze: { url: "https://buy.stripe.com/5kQaEZbnY65qgM4cU01VK0d", audience: "vendor" },
+  silver: { url: "https://buy.stripe.com/aFa5kF0JkgK4cvO1VK0e", audience: "vendor" },
+  gold: { url: "https://buy.stripe.com/6oU7sNdw6ctO2Ve1bi1VK0f", audience: "vendor" },
+  street_style: { url: "https://buy.stripe.com/14AcN7eAadxSeDW07e1VK0h", audience: "theme" },
+  creator: { url: "https://buy.stripe.com/9B6aEZ3Vw79u1Ra07e1VK0i", audience: "theme" },
+  brand_studio: { url: "https://buy.stripe.com/dRmbJ34ZAdxS7bu07e1VK0j", audience: "theme" },
+  event_invite: { url: "https://buy.stripe.com/3cIdRb63EalG1Raf281VK0k", audience: "host" },
+  event_hosted: { url: "https://buy.stripe.com/fZu6oJajUctO3ZiaLS1VK0l", audience: "host" },
+  event_signature: { url: "https://buy.stripe.com/8x200l3Vw51m1Ra8DK1VK0m", audience: "host" },
+  lifetime: { url: "https://buy.stripe.com/eVqbJ3dw63Xi53m9HO1VK0g", audience: "vendor" },
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
