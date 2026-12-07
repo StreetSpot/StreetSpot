@@ -21,7 +21,9 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("verified") === "1") {
-      setNotice("Your email has been verified. Sign in below to continue.")
+      void Promise.resolve().then(() => {
+        setNotice("Your email has been verified. Sign in below to continue.")
+      })
     }
     const checkSession = async () => {
       try {
