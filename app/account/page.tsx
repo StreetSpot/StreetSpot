@@ -1,21 +1,30 @@
 "use client"
 
 import { FormEvent, useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { LockKeyhole, Mail, UserRound } from "lucide-react"
+import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react"
 
 type Mode = "sign-in" | "sign-up"
 
+function safeNextPath() {
+  const requestedNext = new URLSearchParams(window.location.search).get("next") || "/"
+  return requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.startsWith("/\\") ? requestedNext : "/"
+}
+
 export default function AccountPage() {
-  const router = useRouter()
   const [mode, setMode] = useState<Mode>("sign-in")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const nextPath = typeof window === "undefined" ? "/" : safeNextPath()
+  const returningToHostStudio = nextPath === "/host/invitations" || nextPath.startsWith("/host/invitations/")
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("verified") === "1") {
+      setNotice("Your email has been verified. Sign in below to continue.")
+    }
     const checkSession = async () => {
       try {
         let response = await fetch("/api/auth/me", { cache: "no-store" })
@@ -24,16 +33,14 @@ export default function AccountPage() {
           if (refresh.ok) response = await fetch("/api/auth/me", { cache: "no-store" })
         }
         if (response.ok) {
-          const requestedNext = new URLSearchParams(window.location.search).get("next") || "/"
-          const nextPath = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.startsWith("/\\") ? requestedNext : "/"
-          router.replace(nextPath)
+          window.location.replace(nextPath)
         }
       } catch {
         // Account screen remains usable when the network is unavailable.
       }
     }
     void checkSession()
-  }, [router])
+  }, [nextPath])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,16 +54,16 @@ export default function AccountPage() {
         body: JSON.stringify({ email, password }),
         cache: "no-store",
       })
-      const result = await response.json()
+      const result = await response.json().catch(() => ({
+        error: "StreetSpot returned an unexpected response. Refresh the page and try again.",
+      })) as { error?: string; confirmationRequired?: boolean; message?: string }
       if (!response.ok) throw new Error(result.error || "The account request failed.")
       if (result.confirmationRequired) {
         setNotice(result.message || "Check your email for the verification link.")
         setPassword("")
         return
       }
-      const requestedNext = new URLSearchParams(window.location.search).get("next") || "/"
-      const nextPath = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.startsWith("/\\") ? requestedNext : "/"
-      router.replace(nextPath)
+      window.location.replace(nextPath)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The account request failed.")
     } finally {
@@ -73,6 +80,9 @@ export default function AccountPage() {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {mode === "sign-in" ? "Sign in to use account-backed StreetSpot features." : "Create an account to save your activity and use account-backed features."}
         </p>
+        {returningToHostStudio && <p className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm leading-5">
+          Sign in to continue to the Private Host Studio. After successful sign-in, StreetSpot will return you to your event setup.
+        </p>}
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block text-sm font-semibold">Email address
             <span className="mt-2 flex h-12 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
@@ -83,7 +93,10 @@ export default function AccountPage() {
           <label className="block text-sm font-semibold">Password
             <span className="mt-2 flex h-12 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
               <LockKeyhole className="h-4 w-4 text-muted-foreground" />
-              <input type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={mode === "sign-up" ? 8 : 1} maxLength={256} value={password} onChange={event=>setPassword(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder={mode === "sign-up" ? "At least 8 characters" : "Your password"} />
+              <input type={showPassword ? "text" : "password"} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={mode === "sign-up" ? 8 : 1} maxLength={256} value={password} onChange={event=>setPassword(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder={mode === "sign-up" ? "At least 8 characters" : "Your password"} />
+              <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="rounded-md p-1 text-muted-foreground hover:text-foreground">
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </span>
           </label>
           <button type="submit" disabled={busy} className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground transition-opacity disabled:opacity-60">
@@ -92,6 +105,9 @@ export default function AccountPage() {
         </form>
         {error && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm">{notice}</p>}
+        {mode === "sign-in" && <p className="mt-4 text-xs leading-5 text-muted-foreground">
+          Still having trouble? Contact <a className="font-semibold text-primary underline underline-offset-2" href="mailto:support@streetspotapp.com?subject=StreetSpot%20sign-in%20help">support@streetspotapp.com</a> and include the error message shown. Do not send your password.
+        </p>}
         <p className="mt-5 text-center text-sm text-muted-foreground">
           {mode === "sign-in" ? "New to StreetSpot?" : "Already have an account?"}{" "}
           <button type="button" onClick={()=>{setMode(mode === "sign-in" ? "sign-up" : "sign-in");setError("");setNotice("")}} className="font-bold text-primary underline underline-offset-4">
