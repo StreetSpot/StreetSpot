@@ -18,8 +18,6 @@ export default function AccountPage() {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [showPassword, setShowPassword] = useState(false)
-  const nextPath = typeof window === "undefined" ? "/" : safeNextPath()
-  const returningToHostStudio = nextPath === "/host/invitations" || nextPath.startsWith("/host/invitations/")
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("verified") === "1") {
@@ -33,14 +31,14 @@ export default function AccountPage() {
           if (refresh.ok) response = await fetch("/api/auth/me", { cache: "no-store" })
         }
         if (response.ok) {
-          window.location.replace(nextPath)
+          window.location.replace(safeNextPath())
         }
       } catch {
         // Account screen remains usable when the network is unavailable.
       }
     }
     void checkSession()
-  }, [nextPath])
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -63,9 +61,11 @@ export default function AccountPage() {
         setPassword("")
         return
       }
-      window.location.replace(nextPath)
+      window.location.replace(safeNextPath())
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The account request failed.")
+      setError(cause instanceof TypeError
+        ? "StreetSpot could not reach the account service. Check your internet connection and try again."
+        : cause instanceof Error ? cause.message : "The account request failed.")
     } finally {
       setBusy(false)
     }
@@ -80,9 +80,9 @@ export default function AccountPage() {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {mode === "sign-in" ? "Sign in to use account-backed StreetSpot features." : "Create an account to save your activity and use account-backed features."}
         </p>
-        {returningToHostStudio && <p className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm leading-5">
-          Sign in to continue to the Private Host Studio. After successful sign-in, StreetSpot will return you to your event setup.
-        </p>}
+        <p className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm leading-5">
+          Trying to host a private event? Sign in here. StreetSpot will return you to the Private Host Studio after successful sign-in.
+        </p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block text-sm font-semibold">Email address
             <span className="mt-2 flex h-12 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
