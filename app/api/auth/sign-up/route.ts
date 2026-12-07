@@ -5,7 +5,7 @@ import { setSessionCookies, publicUser, type SupabaseSession } from "@/lib/supab
 export const dynamic = "force-dynamic"
 
 export async function POST(request: NextRequest) {
-  const body = await request.json().catch(() => null) as { email?: unknown; password?: unknown } | null
+  const body = await request.json().catch(() => null) as { email?: unknown; password?: unknown; next?: unknown } | null
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : ""
   const password = typeof body?.password === "string" ? body.password : ""
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -17,7 +17,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const { url, apiKey } = getSupabaseConfig()
-    const redirectTo = "https://streetspotapp.com/account?verified=1"
+    const requestedNext = typeof body?.next === "string" ? body.next : "/"
+    const nextPath = requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.startsWith("/\\") ? requestedNext : "/"
+    const redirectTo = `https://streetspotapp.com/account?verified=1&next=${encodeURIComponent(nextPath)}`
     const upstream = await fetch(`${url}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
       method: "POST",
       headers: { apikey: apiKey, "Content-Type": "application/json" },
