@@ -90,15 +90,16 @@ export default function AccountPage() {
               <input type="email" autoComplete="email" required maxLength={254} value={email} onChange={event=>setEmail(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder="you@example.com" />
             </span>
           </label>
-          <label className="block text-sm font-semibold">Password
+          <div className="block text-sm font-semibold">
+            <label htmlFor="streetspot-password">Password</label>
             <span className="mt-2 flex h-12 items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
               <LockKeyhole className="h-4 w-4 text-muted-foreground" />
-              <input type={showPassword ? "text" : "password"} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={mode === "sign-up" ? 8 : 1} maxLength={256} value={password} onChange={event=>setPassword(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder={mode === "sign-up" ? "At least 8 characters" : "Your password"} />
+              <input id="streetspot-password" type={showPassword ? "text" : "password"} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} required minLength={mode === "sign-up" ? 8 : 1} maxLength={256} value={password} onChange={event=>setPassword(event.target.value)} className="min-w-0 flex-1 bg-transparent outline-none" placeholder={mode === "sign-up" ? "At least 8 characters" : "Your password"} />
               <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="rounded-md p-1 text-muted-foreground hover:text-foreground">
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </span>
-          </label>
+          </div>
           <button type="submit" disabled={busy} className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground transition-opacity disabled:opacity-60">
             {busy ? "Working…" : mode === "sign-in" ? "Sign in" : "Create account"}
           </button>
