@@ -78,3 +78,7 @@ You may obtain a copy of the License at: https://www.apache.org/licenses/LICENSE
 See the License for the specific language governing permissions and limitations under the License.
 
 Official notice: https://opensource.foursquare.com/places-notice-txt/
+
+## Map API display cap
+
+The dynamic claimable-candidate API currently returns at most 2,000 database candidates per request to keep the Leaflet map response bounded. The importer can stage more than that; viewport-based pagination/clustering is a follow-on scaling task before exposing a much larger catalog in one map view.
