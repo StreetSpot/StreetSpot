@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Overture Places release"
+        description: "Use latest only for the first run; reuse the resolved exact release for later offsets"
         required: true
         default: "latest"
         type: string
