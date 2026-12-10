@@ -335,13 +335,17 @@ export function VendorMap() {
           ? "Owner verified"
           : "Unclaimed · eligible owner can request a claim"
       const address = pin.address ? `<p style="font-size:11px;margin:0 0 8px;color:#647168;">${escapeHtml(pin.address)}</p>` : ""
+      const sourceAttribution = pin.source === "Overture Maps Places"
+        ? "© OpenStreetMap contributors, © Overture Maps Foundation."
+        : "© OpenStreetMap contributors."
+      const sourceLabel = pin.source ?? "OpenStreetMap"
       const claimLink = pin.claimStatus === "UNCLAIMED"
         ? `<a href="/?view=finder&tab=tools" style="display:block;text-align:center;margin-top:10px;padding:8px 10px;background:#258052;color:#ffffff;text-decoration:none;border-radius:6px;font-size:11px;font-weight:700;">Claim this business</a>`
         : ""
       const marker = L.marker([pin.lat!, pin.lng!], { icon: createClaimableIcon(), zIndexOffset: 50 })
         .addTo(mapRef.current!)
         .bindPopup(
-          `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:190px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,.35);"><p style="font-weight:700;font-size:13px;margin:0 0 5px;color:#17231f;">${escapeHtml(pin.name)}</p>${address}<p style="font-size:11px;margin:0;color:#258052;">${escapeHtml(status)}</p>${claimLink}<p style="font-size:10px;margin:8px 0 0;color:#647168;">Location from OpenStreetMap. Ownership and current details must be verified.</p></div>`,
+          `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:190px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,.35);"><p style="font-weight:700;font-size:13px;margin:0 0 5px;color:#17231f;">${escapeHtml(pin.name)}</p>${address}<p style="font-size:11px;margin:0;color:#258052;">${escapeHtml(status)}</p>${claimLink}<p style="font-size:10px;margin:8px 0 0;color:#647168;">Source: ${escapeHtml(sourceLabel)}. ${sourceAttribution} Ownership and current details must be verified.</p></div>`,
           { className: "streetspot-popup", closeButton: false }
         )
       marker.on("click", () => {
