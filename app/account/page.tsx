@@ -20,7 +20,15 @@ export default function AccountPage() {
   const [showPassword, setShowPassword] = useState(false)
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("verified") === "1") {
+    const params = new URLSearchParams(window.location.search)
+    const hostReturnGuidance = document.getElementById("host-return-guidance")
+    if (hostReturnGuidance) {
+      hostReturnGuidance.hidden = !(
+        params.get("reason") === "host-private-event" &&
+        safeNextPath() === "/host/invitations"
+      )
+    }
+    if (params.get("verified") === "1") {
       void Promise.resolve().then(() => {
         setNotice("Your email has been verified. Sign in below to continue.")
       })
@@ -82,8 +90,8 @@ export default function AccountPage() {
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {mode === "sign-in" ? "Sign in to use account-backed StreetSpot features." : "Create an account to save your activity and use account-backed features."}
         </p>
-        <p className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm leading-5">
-          Trying to host a private event? Sign in or create your account. If you were sent here from the Private Host Studio, StreetSpot will return you there after successful sign-in.
+        <p id="host-return-guidance" hidden className="mt-4 rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm leading-5">
+          Sign in or create your account to continue hosting your private event. StreetSpot will return you to the Private Host Studio after successful sign-in.
         </p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           <label className="block text-sm font-semibold">Email address
