@@ -10,7 +10,7 @@ The November 18, 2026 Overture Places release contains roughly 90 million featur
 
 ## Safety guarantees
 
-- Every imported row uses a stable `seed-overture-{GERS ID}` seed key.
+- Every imported row uses a stable `seed-overture-{Overture feature ID}` seed key.
 - New candidates are created with `is_live=false`, `is_premium=false`, and no owner.
 - New location rows are created with `is_live=false`.
 - Existing seed rows are ignored on conflict; existing names, descriptions, owners, live states, and coordinates are not overwritten.
@@ -34,7 +34,7 @@ The same service-role key must also be configured as a server-only Vercel enviro
 3. Keep `dry_run=true` for the first run. Review the candidate count and logs.
 4. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000` with offset `0`.
 5. Repeat with offsets `10000`, `20000`, etc. within a bucket; then repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the same sample modulus and DuckDB version for stable ordering.
-6. Use a newer Overture release when published. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten.
+6. Use a newer Overture release when published. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten. This importer is additive: it does not yet reconcile later source changes or removals against existing candidates.
 
 ## Current defaults
 
