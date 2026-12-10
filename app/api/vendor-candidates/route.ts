@@ -74,15 +74,15 @@ async function loadStaticCatalog(): Promise<ClaimableVendor[]> {
 }
 
 async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
-  const pages = await Promise.all(
-    Array.from({ length: MAX_CANDIDATES / PAGE_SIZE }, (_, index) =>
-      supabaseServiceFetch<DatabaseCandidate[]>(
-        `vendors?seed_id=like.seed-*&is_live=eq.false&select=seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc`,
-        { headers: { Range: `${index * PAGE_SIZE}-${(index + 1) * PAGE_SIZE - 1}` } },
-      ),
-    ),
-  )
-  const rows = pages.flat().slice(0, MAX_CANDIDATES)
+  const rows: DatabaseCandidate[] = []
+  for (let offset = 0; offset < MAX_CANDIDATES; offset += PAGE_SIZE) {
+    const page = await supabaseServiceFetch<DatabaseCandidate[]>(
+      `vendors?seed_id=like.seed-*&is_live=eq.false&select=seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc`,
+      { headers: { Range: `${offset}-${offset + PAGE_SIZE - 1}` } },
+    )
+    rows.push(...page)
+    if (page.length < PAGE_SIZE) break
+  }
   const staticBySeed = new Map(SEEDED_CLAIMABLE_VENDORS.map(candidate => [candidate.id, candidate]))
   return rows.map(row => {
     const existing = staticBySeed.get(row.seed_id)
@@ -91,6 +91,8 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
     const location = [...(row.vendor_locations ?? [])]
       .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0]
     const hasCoordinates = validCoordinates(location?.latitude, location?.longitude)
+    const isOvertureCandidate = description.includes("Overture Places candidate") || description.includes("Overture Maps Places")
+    const isFixedLocation = existing?.isFixedLocation ?? isOvertureCandidate
     const claims = row.vendor_claims ?? []
     const status: ClaimStatus = row.owner_id || claims.some(claim => claim.status === "approved")
       ? "CLAIMED"
@@ -108,10 +110,10 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
       country: existing?.country,
       area: existing?.area ?? metadata.address ?? undefined,
       address: existing?.address ?? metadata.address ?? undefined,
-      ...(location && hasCoordinates
+      ...(location && hasCoordinates && isFixedLocation
         ? { lat: location.latitude, lng: location.longitude, isFixedLocation: true }
         : {}),
-      ...(description.includes("Overture Places candidate") || description.includes("Overture Maps Places")
+      ...(isOvertureCandidate
         ? { source: description.toLowerCase().includes("foursquare") ? "Overture Maps Places / Foursquare" : "Overture Maps Places" }
         : existing?.source ? { source: existing.source } : {}),
       claimed: status !== "UNCLAIMED",
