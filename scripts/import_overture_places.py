@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-DEFAULT_RELEASE = "2026-11-18.0"
+DEFAULT_RELEASE = "latest"
 BUSINESS_TAXONOMY = (
     "services_and_business",
     "shopping",
@@ -29,6 +29,21 @@ BUSINESS_TAXONOMY = (
     "arts_and_entertainment",
 )
 ATTRIBUTION = "© Overture Maps Foundation. Source-specific license details are retained per record."
+
+
+def resolve_release(requested: str) -> str:
+    if requested.lower() != "latest":
+        return requested
+    request = urllib.request.Request(
+        "https://stac.overturemaps.org/catalog.json",
+        headers={"Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        catalog = json.loads(response.read().decode("utf-8"))
+    release = catalog.get("latest") if isinstance(catalog, dict) else None
+    if not isinstance(release, str) or not release:
+        raise RuntimeError("Overture STAC catalog did not return a latest release.")
+    return release
 
 
 def parse_args() -> argparse.Namespace:
@@ -199,10 +214,11 @@ def main() -> int:
     connection.execute("INSTALL spatial")
     connection.execute("LOAD spatial")
     connection.execute("SET s3_region = 'us-west-2'")
+    release = resolve_release(args.release)
 
     category_sql = ", ".join("'" + value + "'" for value in BUSINESS_TAXONOMY)
     source = (
-        f"s3://overturemaps-us-west-2/release/{args.release}/"
+        f"s3://overturemaps-us-west-2/release/{release}/"
         "theme=places/type=place/*"
     )
     query = f"""
@@ -234,7 +250,7 @@ def main() -> int:
         OFFSET {args.sample_offset}
     """
     print(
-        f"Scanning Overture release {args.release}; confidence >= {args.min_confidence}; "
+        f"Scanning Overture release {release}; confidence >= {args.min_confidence}; "
         f"sample {args.sample_bucket}/{args.sample_modulus}; max rows {args.max_rows}; "
         f"dry run={args.dry_run}",
         flush=True,
@@ -250,7 +266,7 @@ def main() -> int:
             break
         for row in rows:
             try:
-                vendor, location = make_candidate(row, args.release)
+                vendor, location = make_candidate(row, release)
                 if not (-90 <= location["latitude"] <= 90 and -180 <= location["longitude"] <= 180):
                     continue
                 batch.append((vendor, location))
@@ -280,7 +296,7 @@ def main() -> int:
             inserted_locations += locations
 
     print(json.dumps({
-        "release": args.release,
+        "release": release,
         "sample_bucket": args.sample_bucket,
         "sample_modulus": args.sample_modulus,
         "confidence_floor": args.min_confidence,
