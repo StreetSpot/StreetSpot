@@ -18,10 +18,17 @@ type PublicCatalogRow = {
 export async function GET() {
   try {
     const seedIds = SEEDED_CLAIMABLE_VENDORS.map(vendor => vendor.id)
-    const catalog = await supabaseFetch<PublicCatalogRow[]>("rpc/get_public_seeded_vendor_catalog", {
-      method: "POST",
-      body: JSON.stringify({ p_seed_ids: seedIds }),
-    })
+    const catalogBatches = await Promise.all(
+      Array.from({ length: Math.ceil(seedIds.length / 100) }, (_, index) =>
+        supabaseFetch<PublicCatalogRow[]>("rpc/get_public_seeded_vendor_catalog", {
+          method: "POST",
+          body: JSON.stringify({
+            p_seed_ids: seedIds.slice(index * 100, (index + 1) * 100),
+          }),
+        }),
+      ),
+    )
+    const catalog = catalogBatches.flat()
     const bySeed = new Map(catalog.map(row => [row.seed_id, row]))
     const vendors = SEEDED_CLAIMABLE_VENDORS.map(candidate => {
       const row = bySeed.get(candidate.id)
