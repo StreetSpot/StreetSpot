@@ -20,6 +20,7 @@ export interface ClaimableVendor {
   lat?: number
   lng?: number
   isFixedLocation?: boolean
+  source?: string
 }
 
 export const SEEDED_CLAIMABLE_VENDORS: Omit<
