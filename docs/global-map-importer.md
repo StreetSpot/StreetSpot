@@ -15,8 +15,8 @@ The November 18, 2026 Overture Places release contains roughly 90 million featur
 - New location rows are created with `is_live=false`.
 - Existing seed rows are ignored on conflict; existing names, descriptions, owners, live states, and coordinates are not overwritten.
 - Candidates with missing names, invalid coordinates, low confidence, or permanently-closed status are excluded.
-- Source dataset and license details are currently retained in the candidate description; this must move to immutable server-side provenance storage before production release because profile edits can replace descriptions. No phone numbers, email addresses, or personal contact fields are imported.
-- The script uses only the Supabase service-role key in the GitHub Actions runtime. It is never written to source code or browser variables.
+- Source dataset, provider, resource, version, release, record ID, confidence, license, and attribution details are written to the private `private.vendor_source_provenance` table through a service-role-only RPC. This metadata is separate from the owner-editable vendor description and is insert-only for the application. No phone numbers, email addresses, or personal contact fields are imported.
+- The script uses only the Supabase service-role key in the GitHub Actions runtime. It is never written to source code or browser variables. Provenance is inserted through `public.store_vendor_source_provenance(jsonb)`, whose execute permission is restricted to `service_role`; the underlying table is in the existing non-exposed `private` schema with RLS enabled and no user-role table grants.
 
 ## One-time GitHub configuration
 
