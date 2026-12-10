@@ -226,6 +226,7 @@ def main() -> int:
             AND taxonomy.hierarchy[1] IN ({category_sql})
             AND geometry IS NOT NULL
             AND hash(id) % {args.sample_modulus} = {args.sample_bucket}
+        ORDER BY hash(id)
         LIMIT {args.max_rows}
     """
     print(
