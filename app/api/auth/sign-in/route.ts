@@ -32,11 +32,12 @@ export async function POST(request: NextRequest) {
           ? authError.error_code
           : ""
 
+      // Keep all credential failures indistinguishable to prevent account enumeration.
       if (code === "email_not_confirmed") {
         return NextResponse.json({
           ok: false,
-          error: "Your email address has not been verified yet. Open the StreetSpot confirmation email and select its verification link, then return here to sign in. Check your spam or junk folder if you cannot find it.",
-        }, { status: 403, headers: { "Cache-Control": "no-store" } })
+          error: "We could not sign you in. Check your email and password. If you recently created your account, open the StreetSpot verification email first (check spam or junk), then try again. If you still need help, contact support@streetspotapp.com. Never email your password.",
+        }, { status: 401, headers: { "Cache-Control": "no-store" } })
       }
 
       if (upstream.status === 429 || code === "over_request_rate_limit" || code === "too_many_requests") {
