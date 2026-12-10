@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           export STREETSPOT_AGENT_ACCESS_PASSWORD="$(openssl rand -hex 32)"
-          pnpm start -- --hostname 127.0.0.1 --port 3100 > /tmp/streetspot-next.log 2>&1 &
+          pnpm exec next start --hostname 127.0.0.1 --port 3100 > /tmp/streetspot-next.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           ready=false
