@@ -48,6 +48,7 @@ const serviceOnlyTables = new Set([
   "public.conversion_events",
   "private.stripe_webhook_config",
   "private.stripe_webhook_events",
+  "private.vendor_source_provenance",
 ]);
 
 const hasTableRef = (statement, ref) => statement.toLowerCase().includes(ref.toLowerCase());
