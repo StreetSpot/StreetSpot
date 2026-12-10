@@ -222,9 +222,11 @@ def import_batch(base_url: str, key: str, candidates: list[tuple[dict[str, Any],
     location_rows = []
     for _, location, provenance in candidates:
         vendor = by_seed.get(location["seed_id"])
-        if not vendor or vendor.get("owner_id") is not None or vendor.get("is_live") is True:
+        if not vendor:
             continue
         provenance_rows.append({"vendor_id": vendor["id"], **provenance})
+        if vendor.get("owner_id") is not None or vendor.get("is_live") is True:
+            continue
         location_rows.append({
             "vendor_id": vendor["id"],
             "latitude": location["latitude"],
