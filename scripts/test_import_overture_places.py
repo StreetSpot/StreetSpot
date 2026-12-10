@@ -42,7 +42,7 @@ class OvertureImporterTests(unittest.TestCase):
         ]
         self.assertEqual(
             license_summary(sources),
-            "source_licenses=foursquare:Apache-2.0,meta:CDLA-Permissive-2.0",
+            "source_licenses=foursquare/places@2026-03-18:Apache-2.0,meta:CDLA-Permissive-2.0",
         )
 
 
