@@ -124,21 +124,49 @@ def license_summary(raw_sources: Any) -> str:
     return "source_licenses=" + ",".join(sorted(set(items))) if items else "source_license=not_provided"
 
 
-def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def normalize_source_metadata(sources: Any) -> list[dict[str, str]]:
+    if isinstance(sources, str):
+        try:
+            sources = json.loads(sources)
+        except json.JSONDecodeError:
+            sources = []
+    if isinstance(sources, dict):
+        sources = [sources]
+    if not isinstance(sources, list):
+        return []
+    normalized = []
+    for source in sources:
+        if not isinstance(source, dict):
+            continue
+        normalized.append({
+            "provider": str(source.get("provider") or source.get("dataset") or "unknown").strip(),
+            "resource": str(source.get("resource") or "").strip(),
+            "version": str(source.get("version") or "").strip(),
+            "license": str(source.get("license") or "not_provided").strip(),
+        })
+    return sorted(normalized, key=lambda item: (item["provider"], item["resource"], item["version"], item["license"]))
+
+
+def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     (
         source_id, name, basic_category, primary_category, confidence,
         street, locality, region, postcode, country, longitude, latitude, sources,
     ) = row
+    source_metadata = normalize_source_metadata(sources)
     address_parts = [street, locality, region, postcode, country]
     address = ", ".join(str(part).strip() for part in address_parts if part and str(part).strip())
     category = str(basic_category or primary_category or "local_business").strip()[:80]
+    source_providers = sorted({item["provider"] for item in source_metadata})
+    source_resources = sorted({item["resource"] for item in source_metadata if item["resource"]})
+    source_versions = sorted({item["version"] for item in source_metadata if item["version"]})
+    source_licenses = sorted({item["license"] for item in source_metadata})
     description = " | ".join((
         "Unclaimed Overture Places candidate",
         f"release={release}",
         f"category={category}",
         f"confidence={float(confidence):.4f}",
         f"address={address}",
-        license_summary(sources),
+        license_summary(source_metadata),
         ATTRIBUTION,
         "Status=unclaimed; not live; owner verification required before publishing",
     ))
@@ -157,14 +185,25 @@ def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], 
         "latitude": float(latitude),
         "longitude": float(longitude),
     }
-    return vendor, location
+    provenance = {
+        "source_record_id": str(source_id),
+        "source_release": release,
+        "source_provider": ", ".join(source_providers) or "unknown",
+        "source_resource": ", ".join(source_resources) or None,
+        "source_version": ", ".join(source_versions) or None,
+        "source_license": ", ".join(source_licenses) or "not_provided",
+        "source_confidence": float(confidence),
+        "source_metadata": source_metadata,
+        "attribution_notice": ATTRIBUTION,
+    }
+    return vendor, location, provenance
 
 
 def rest_url(base_url: str, path: str) -> str:
     return base_url.rstrip("/") + "/rest/v1/" + path
 
 
-def import_batch(base_url: str, key: str, candidates: list[tuple[dict[str, Any], dict[str, Any]]]) -> tuple[int, int]:
+def import_batch(base_url: str, key: str, candidates: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]) -> tuple[int, int]:
     vendors = [item[0] for item in candidates]
     ids = [vendor["seed_id"] for vendor in vendors]
     query = urllib.parse.urlencode({"on_conflict": "seed_id"})
@@ -179,17 +218,26 @@ def import_batch(base_url: str, key: str, candidates: list[tuple[dict[str, Any],
     rows = api_request(rest_url(base_url, f"vendors?{select_query}"), key)
     by_seed = {row["seed_id"]: row for row in rows or []}
 
+    provenance_rows = []
     location_rows = []
-    for _, location in candidates:
+    for _, location, provenance in candidates:
         vendor = by_seed.get(location["seed_id"])
         if not vendor or vendor.get("owner_id") is not None or vendor.get("is_live") is True:
             continue
+        provenance_rows.append({"vendor_id": vendor["id"], **provenance})
         location_rows.append({
             "vendor_id": vendor["id"],
             "latitude": location["latitude"],
             "longitude": location["longitude"],
             "is_live": False,
         })
+    if provenance_rows:
+        api_request(
+            rest_url(base_url, "rpc/store_vendor_source_provenance"),
+            key,
+            "POST",
+            {"p_rows": provenance_rows},
+        )
     if location_rows:
         location_query = urllib.parse.urlencode({"on_conflict": "vendor_id"})
         api_request(rest_url(base_url, f"vendor_locations?{location_query}"), key, "POST", location_rows)
@@ -262,7 +310,7 @@ def main() -> int:
     staged = 0
     inserted_vendors = 0
     inserted_locations = 0
-    batch: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    batch: list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]] = []
     while True:
         rows = cursor.fetchmany(args.batch_size)
         if not rows:
