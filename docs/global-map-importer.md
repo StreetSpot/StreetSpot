@@ -38,7 +38,7 @@ The same service-role key must also be configured as a server-only Vercel enviro
 
 ## Current defaults
 
-- Release: `2026-11-18.0`
+- Release: `latest` (resolved through the Overture STAC catalog at run time)
 - Confidence floor: `0.92`
 - Sample: bucket `0` of `1000`
 - Per-run cap: `10,000`
