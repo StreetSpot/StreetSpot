@@ -15,7 +15,7 @@ The November 18, 2026 Overture Places release contains roughly 90 million featur
 - New location rows are created with `is_live=false`.
 - Existing seed rows are ignored on conflict; existing names, descriptions, owners, live states, and coordinates are not overwritten.
 - Candidates with missing names, invalid coordinates, low confidence, or permanently-closed status are excluded.
-- Source dataset and license details are retained in the candidate description. No phone numbers, email addresses, or personal contact fields are imported.
+- Source dataset and license details are currently retained in the candidate description; this must move to immutable server-side provenance storage before production release because profile edits can replace descriptions. No phone numbers, email addresses, or personal contact fields are imported.
 - The script uses only the Supabase service-role key in the GitHub Actions runtime. It is never written to source code or browser variables.
 
 ## One-time GitHub configuration
@@ -32,13 +32,13 @@ The same service-role key must also be configured as a server-only Vercel enviro
 1. Merge the workflow file into the repository default branch; GitHub only makes `workflow_dispatch` available after that.
 2. Open **GitHub → StreetSpot/StreetSpot → Actions → StreetSpot Global Places Import** and select **Run workflow**.
 3. Keep `dry_run=true` for the first run. Review the candidate count and logs.
-4. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000` with offset `0`.
-5. Repeat with offsets `10000`, `20000`, etc. within a bucket; then repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the same sample modulus and DuckDB version for stable ordering.
-6. Use a newer Overture release when published. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten. This importer is additive: it does not yet reconcile later source changes or removals against existing candidates.
+4. Record the exact release identifier printed by the dry-run. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000` with offset `0`.
+5. Repeat with offsets `10000`, `20000`, etc. within a bucket; then repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the exact same resolved release, sample modulus, DuckDB version, and confidence floor for every offset in a bucket. Never use `latest` for a continuation batch; if the release changes, restart that bucket at offset `0`.
+6. Use a newer Overture release only as a new import sequence starting at offset `0`. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten. This importer is additive: it does not yet reconcile later source changes or removals against existing candidates.
 
 ## Current defaults
 
-- Release: `latest` (resolved through the Overture STAC catalog at run time)
+- Release: `latest` for initial discovery only; pin the exact resolved release for all continuation batches
 - Confidence floor: `0.92`
 - Sample: bucket `0` of `1000`
 - Per-run cap: `10,000`
@@ -81,4 +81,4 @@ Official notice: https://opensource.foursquare.com/places-notice-txt/
 
 ## Map API display cap
 
-The dynamic claimable-candidate API currently returns at most 2,000 database candidates per request to keep the Leaflet map response bounded. The importer can stage more than that; viewport-based pagination/clustering is a follow-on scaling task before exposing a much larger catalog in one map view.
+The dynamic claimable-candidate API returns up to 10,000 database candidates per request, matching the importer's default maximum batch size. Larger accumulated catalogs will need viewport-based pagination/clustering before further bulk imports are exposed to the map.
