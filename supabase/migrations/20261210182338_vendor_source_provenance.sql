@@ -66,17 +66,17 @@ begin
     attribution_notice
   )
   select
-    rows.vendor_id,
-    rows.source_record_id,
-    rows.source_release,
-    rows.source_provider,
-    rows.source_resource,
-    rows.source_version,
-    rows.source_license,
-    rows.source_confidence,
-    coalesce(rows.source_metadata, '[]'::jsonb),
-    rows.attribution_notice
-  from jsonb_to_recordset(p_rows) as rows(
+    entry.vendor_id,
+    entry.source_record_id,
+    entry.source_release,
+    entry.source_provider,
+    entry.source_resource,
+    entry.source_version,
+    entry.source_license,
+    entry.source_confidence,
+    coalesce(entry.source_metadata, '[]'::jsonb),
+    entry.attribution_notice
+  from jsonb_to_recordset(p_rows) as entry(
     vendor_id uuid,
     source_record_id text,
     source_release text,
@@ -97,3 +97,5 @@ $function$;
 
 revoke all on function public.store_vendor_source_provenance(jsonb) from public, anon, authenticated;
 grant execute on function public.store_vendor_source_provenance(jsonb) to service_role;
+
+notify pgrst, 'reload schema';
