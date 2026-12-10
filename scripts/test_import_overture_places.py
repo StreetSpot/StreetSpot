@@ -1,11 +1,11 @@
 import unittest
 
-from import_overture_places import license_summary, make_candidate
+from import_overture_places import license_summary, make_candidate, normalize_source_metadata
 
 
 class OvertureImporterTests(unittest.TestCase):
     def test_candidate_is_unclaimed_and_non_live(self):
-        vendor, location = make_candidate(
+        vendor, location, provenance = make_candidate(
             (
                 "12345678-1234-4234-8234-123456789abc",
                 "Example Bakery",
@@ -30,6 +30,15 @@ class OvertureImporterTests(unittest.TestCase):
         self.assertIn("owner verification required before publishing", vendor["description"])
         self.assertEqual(location["latitude"], 34.1)
         self.assertEqual(location["longitude"], -80.5)
+        self.assertEqual(provenance["source_record_id"], "12345678-1234-4234-8234-123456789abc")
+        self.assertEqual(provenance["source_release"], "2026-11-18.0")
+        self.assertIn("CDLA-Permissive-2.0", provenance["source_license"])
+        self.assertEqual(provenance["source_metadata"][0]["provider"], "meta")
+
+    def test_source_metadata_normalizes_json_and_is_stable(self):
+        raw = '[{"dataset":"meta","license":"CDLA-Permissive-2.0"}]'
+        normalized = normalize_source_metadata(raw)
+        self.assertEqual(normalized, [{"provider": "meta", "resource": "", "version": "", "license": "CDLA-Permissive-2.0"}])
 
     def test_license_summary_handles_missing_sources(self):
         self.assertEqual(license_summary(None), "source_license=not_provided")
