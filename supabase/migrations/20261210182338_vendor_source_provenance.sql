@@ -41,7 +41,7 @@ declare
   request_role text;
 begin
   request_role := coalesce(
-    current_setting('request.jwt.claims', true)::jsonb ->> 'role',
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
     ''
   );
 
