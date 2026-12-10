@@ -53,3 +53,28 @@ Overture Places is published under source-dependent licenses including CDLA Perm
 
 - https://docs.overturemaps.org/guides/places/
 - https://docs.overturemaps.org/attribution/
+
+## Third-party data notices
+
+The Overture Places theme includes records sourced from multiple providers. The per-record `source_licenses` metadata is retained in StreetSpot. Overture's attribution page identifies Foursquare OS Places as Apache 2.0 data and requires preserving the complete notice below when using or redistributing that data through an API. The corresponding Apache 2.0 and CDLA Permissive 2.0 license texts are included in `LICENSES/`.
+
+**Foursquare OS Places Notice**
+
+© 2026 Foursquare Labs, Inc. All rights reserved.
+
+The Foursquare OS Places dataset (the “Data”) is licensed under the Apache License, Version 2.0 (the “License”). You may not use, modify, or distribute the Data except in compliance with the License.
+
+As set forth more fully in the License, if you use, modify, or distribute the Data, you must:
+- provide recipients with a copy of the License.
+- if applicable, include prominent notices to the extent you’ve changed the Data.
+- preserve attribution to Foursquare, including preserving the full content of this NOTICE.txt file.
+
+To ensure appropriate attribution to Foursquare, we recommend the following:
+- if using/distributing the Data in flat file form as-is or after making changes/modifications: include this NOTICE.txt file, which may be modified to include an additional notice of your changes/modifications, if any.
+- if using/distributing the Data in API form as-is or after making changes/modifications: include a copy of the content from this NOTICE.txt file prominently in your developer documentation for such API, which may be modified to include an additional notice of your changes/modifications, if any.
+
+You may obtain a copy of the License at: https://www.apache.org/licenses/LICENSE-2.0. Unless required by applicable law or agreed to in writing, the Data distributed under the License is distributed on an “AS IS” BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+See the License for the specific language governing permissions and limitations under the License.
+
+Official notice: https://opensource.foursquare.com/places-notice-txt/
