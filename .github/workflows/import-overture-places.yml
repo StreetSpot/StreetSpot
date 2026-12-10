@@ -6,7 +6,7 @@ on:
       release:
         description: "Overture Places release"
         required: true
-        default: "2026-11-18.0"
+        default: "latest"
         type: string
       sample_modulus:
         description: "Deterministic global sample partitions (keep at 1000 for first run)"
