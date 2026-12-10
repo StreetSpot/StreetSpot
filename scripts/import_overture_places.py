@@ -37,6 +37,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-confidence", type=float, default=0.92)
     parser.add_argument("--sample-modulus", type=int, default=1000)
     parser.add_argument("--sample-bucket", type=int, default=0)
+    parser.add_argument("--sample-offset", type=int, default=0)
     parser.add_argument("--max-rows", type=int, default=10000)
     parser.add_argument("--batch-size", type=int, default=250)
     parser.add_argument("--dry-run", action="store_true")
@@ -45,6 +46,8 @@ def parse_args() -> argparse.Namespace:
         parser.error("--min-confidence must be between 0 and 1")
     if args.sample_modulus < 1 or not 0 <= args.sample_bucket < args.sample_modulus:
         parser.error("sample bucket must be in [0, sample-modulus)")
+    if args.sample_offset < 0:
+        parser.error("--sample-offset must be zero or greater")
     if args.max_rows < 1 or args.max_rows > 100000:
         parser.error("--max-rows must be between 1 and 100000")
     if args.batch_size < 1 or args.batch_size > 500:
@@ -228,6 +231,7 @@ def main() -> int:
             AND hash(id) % {args.sample_modulus} = {args.sample_bucket}
         ORDER BY hash(id)
         LIMIT {args.max_rows}
+        OFFSET {args.sample_offset}
     """
     print(
         f"Scanning Overture release {args.release}; confidence >= {args.min_confidence}; "
