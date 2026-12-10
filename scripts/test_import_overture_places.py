@@ -1,0 +1,50 @@
+import unittest
+
+from import_overture_places import license_summary, make_candidate
+
+
+class OvertureImporterTests(unittest.TestCase):
+    def test_candidate_is_unclaimed_and_non_live(self):
+        vendor, location = make_candidate(
+            (
+                "12345678-1234-4234-8234-123456789abc",
+                "Example Bakery",
+                "bakery",
+                "bakery",
+                0.98,
+                "10 Main Street",
+                "Exampletown",
+                "Example Region",
+                "12345",
+                "US",
+                -80.5,
+                34.1,
+                '[{"dataset":"meta","license":"CDLA-Permissive-2.0"}]',
+            ),
+            "2026-11-18.0",
+        )
+        self.assertEqual(vendor["seed_id"], "seed-overture-12345678-1234-4234-8234-123456789abc")
+        self.assertFalse(vendor["is_live"])
+        self.assertFalse(vendor["is_premium"])
+        self.assertIn("CDLA-Permissive-2.0", vendor["description"])
+        self.assertIn("owner verification required before publishing", vendor["description"])
+        self.assertEqual(location["latitude"], 34.1)
+        self.assertEqual(location["longitude"], -80.5)
+
+    def test_license_summary_handles_missing_sources(self):
+        self.assertEqual(license_summary(None), "source_license=not_provided")
+
+    def test_license_summary_is_deterministic(self):
+        sources = [
+            {"dataset": "meta", "license": "CDLA-Permissive-2.0"},
+            {"dataset": "foursquare", "license": "Apache-2.0"},
+            {"dataset": "meta", "license": "CDLA-Permissive-2.0"},
+        ]
+        self.assertEqual(
+            license_summary(sources),
+            "source_licenses=foursquare:Apache-2.0,meta:CDLA-Permissive-2.0",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
