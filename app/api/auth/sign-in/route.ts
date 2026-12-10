@@ -55,7 +55,10 @@ export async function POST(request: NextRequest) {
     }
     const session = await upstream.json() as SupabaseSession
     if (typeof session.access_token !== "string" || typeof session.refresh_token !== "string") {
-      return NextResponse.json({ ok: false, error: "The account needs email verification before sign-in." }, { status: 403 })
+      return NextResponse.json({
+        ok: false,
+        error: "We could not sign you in. Check your email address and password, and check Caps Lock. If you recently created your account, open the StreetSpot verification email first (check spam or junk), then try again. If you still need help, contact support@streetspotapp.com. Never email your password.",
+      }, { status: 401, headers: { "Cache-Control": "no-store" } })
     }
     const response = NextResponse.json({ ok: true, user: publicUser(session) })
     setSessionCookies(response, session)
