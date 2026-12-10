@@ -139,7 +139,7 @@ export async function GET(request: Request) {
       ? offset + vendors.length
       : null
     return NextResponse.json(
-      { ok: true, vendors, nextOffset, truncated: nextOffset !== null && offset + vendors.length >= MAX_CANDIDATES },
+      { ok: true, vendors, nextOffset, truncated: hasServiceKey && offset + vendors.length >= MAX_CANDIDATES },
       { headers: { "Cache-Control": "no-store" } },
     )
   } catch (error) {
