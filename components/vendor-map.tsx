@@ -193,10 +193,10 @@ export function VendorMap() {
   })
   const premiumVendors = sortedVendors.filter((v) => v.isPremium)
   const standardVendors = sortedVendors.filter((v) => !v.isPremium)
-  const mapAnchor = validVendors[0] ?? validSpots[0] ?? fixedPins[0] ?? (userPosition ? { lat: userPosition[0], lng: userPosition[1] } : null)
+  const mapAnchor = validVendors[0] ?? validSpots[0] ?? (userPosition ? { lat: userPosition[0], lng: userPosition[1] } : fixedPins[0] ?? null)
   const anchorLat = mapAnchor?.lat ?? null
   const anchorLng = mapAnchor?.lng ?? null
-  const anchorIsUserLocation = Boolean(userPosition && validVendors.length === 0 && validSpots.length === 0 && fixedPins.length === 0)
+  const anchorIsUserLocation = Boolean(userPosition && validVendors.length === 0 && validSpots.length === 0)
 
   useEffect(() => {
     const iv = setInterval(() => setTick((t) => t + 1), 10000)
