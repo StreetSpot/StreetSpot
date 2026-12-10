@@ -106,9 +106,16 @@ export default function PrivateInvitationsPage() {
 
   /* eslint-disable react-hooks/set-state-in-effect -- restore the pending event from browser storage on mount. */
   useEffect(() => {
-    const eventId = window.localStorage.getItem("streetspot_pending_event_id")
+    let eventId: string | null = null
+    let savedDraft: string | null = null
+    try {
+      eventId = window.localStorage.getItem("streetspot_pending_event_id")
+      if (!eventId) savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
+    } catch {
+      setNotice("Browser storage is unavailable. You can still use the Private Host Studio, but this device cannot restore a saved draft.")
+      return
+    }
     if (!eventId) {
-      const savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
       if (savedDraft) {
         try {
           const draft = JSON.parse(savedDraft) as Record<string, unknown>
