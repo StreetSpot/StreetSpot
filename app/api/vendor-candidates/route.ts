@@ -112,7 +112,7 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
         ? { lat: location.latitude, lng: location.longitude, isFixedLocation: true }
         : {}),
       ...(description.includes("Overture Places candidate") || description.includes("Overture Maps Places")
-        ? { source: description.toLowerCase().includes("foursquare:") ? "Overture Maps Places / Foursquare" : "Overture Maps Places" }
+        ? { source: description.toLowerCase().includes("foursquare") ? "Overture Maps Places / Foursquare" : "Overture Maps Places" }
         : existing?.source ? { source: existing.source } : {}),
       claimed: status !== "UNCLAIMED",
       claimStatus: status,
