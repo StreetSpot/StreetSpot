@@ -34,7 +34,7 @@ type DatabaseCandidate = {
 }
 
 const PAGE_SIZE = 1000
-const MAX_CANDIDATES = 5000
+const MAX_CANDIDATES = 10000
 
 function validCoordinates(latitude: unknown, longitude: unknown): boolean {
   return typeof latitude === "number" && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
@@ -77,16 +77,11 @@ async function loadStaticCatalog(): Promise<ClaimableVendor[]> {
   })
 }
 
-async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
-  const pages = await Promise.all(
-    Array.from({ length: MAX_CANDIDATES / PAGE_SIZE }, (_, index) =>
-      supabaseServiceFetch<DatabaseCandidate[]>(
-        `vendors?seed_id=like.seed-*&is_live=eq.false&select=id,seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc&limit=${PAGE_SIZE}`,
-        { headers: { Range: `${index * PAGE_SIZE}-${(index + 1) * PAGE_SIZE - 1}` } },
-      ),
-    ),
+async function loadDatabaseCatalog(offset: number, limit: number): Promise<ClaimableVendor[]> {
+  const rows = await supabaseServiceFetch<DatabaseCandidate[]>(
+    `vendors?seed_id=like.seed-*&is_live=eq.false&select=id,seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc`,
+    { headers: { Range: `${offset}-${offset + limit - 1}` } },
   )
-  const rows = pages.flat().slice(0, MAX_CANDIDATES)
   const staticBySeed = new Map(SEEDED_CLAIMABLE_VENDORS.map(candidate => [candidate.id, candidate]))
   return rows.map(row => {
     const existing = staticBySeed.get(row.seed_id)
@@ -122,12 +117,23 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
   })
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const requestedOffset = Number(new URL(request.url).searchParams.get("offset") ?? "0")
+    const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0
+      ? Math.min(requestedOffset, MAX_CANDIDATES)
+      : 0
+    const limit = Math.min(PAGE_SIZE, MAX_CANDIDATES - offset)
     const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
-    const vendors = hasServiceKey ? await loadDatabaseCatalog() : await loadStaticCatalog()
+    const allStatic = hasServiceKey ? null : await loadStaticCatalog()
+    const vendors = hasServiceKey
+      ? await loadDatabaseCatalog(offset, limit)
+      : (allStatic ?? []).slice(offset, offset + limit)
+    const nextOffset = vendors.length === limit && offset + vendors.length < MAX_CANDIDATES
+      ? offset + vendors.length
+      : null
     return NextResponse.json(
-      { ok: true, vendors, truncated: hasServiceKey && vendors.length === MAX_CANDIDATES },
+      { ok: true, vendors, nextOffset, truncated: nextOffset !== null && offset + vendors.length >= MAX_CANDIDATES },
       { headers: { "Cache-Control": "no-store" } },
     )
   } catch (error) {
