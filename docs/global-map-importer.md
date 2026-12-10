@@ -29,11 +29,11 @@ The same service-role key must also be configured as a server-only Vercel enviro
 
 ## Run
 
-1. Open **GitHub → StreetSpot/StreetSpot → Actions → StreetSpot Global Places Import**.
-2. Select **Run workflow**.
+1. Merge the workflow file into the repository default branch; GitHub only makes `workflow_dispatch` available after that.
+2. Open **GitHub → StreetSpot/StreetSpot → Actions → StreetSpot Global Places Import** and select **Run workflow**.
 3. Keep `dry_run=true` for the first run. Review the candidate count and logs.
-4. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000`.
-5. Repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the same sample modulus for a consistent partition scheme.
+4. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000` with offset `0`.
+5. Repeat with offsets `10000`, `20000`, etc. within a bucket; then repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the same sample modulus and DuckDB version for stable ordering.
 6. Use a newer Overture release when published. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten.
 
 ## Current defaults
