@@ -335,8 +335,8 @@ export function VendorMap() {
           ? "Owner verified"
           : "Unclaimed · eligible owner can request a claim"
       const address = pin.address ? `<p style="font-size:11px;margin:0 0 8px;color:#647168;">${escapeHtml(pin.address)}</p>` : ""
-      const sourceAttribution = pin.source === "Overture Maps Places"
-        ? (pin.source.includes("Foursquare") ? "© 2024 Foursquare Labs, Inc.; © Overture Maps Foundation. See StreetSpot’s data-source notice." : "© Overture Maps Foundation; source-specific license details are retained in the listing.")
+      const sourceAttribution = pin.source?.startsWith("Overture Maps Places")
+        ? (pin.source?.includes("Foursquare") ? "© 2024 Foursquare Labs, Inc.; © Overture Maps Foundation. See StreetSpot’s data-source notice." : "© Overture Maps Foundation; source-specific license details are retained in the listing.")
         : "© OpenStreetMap contributors."
       const sourceLabel = pin.source ?? "OpenStreetMap"
       const claimLink = pin.claimStatus === "UNCLAIMED"
