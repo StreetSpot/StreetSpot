@@ -36,7 +36,7 @@ type DatabaseCandidate = {
 const PAGE_SIZE = 1000
 const MAX_CANDIDATES = 5000
 
-function validCoordinates(latitude: unknown, longitude: unknown): latitude is number {
+function validCoordinates(latitude: unknown, longitude: unknown): boolean {
   return typeof latitude === "number" && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
     typeof longitude === "number" && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
 }
@@ -70,7 +70,7 @@ async function loadStaticCatalog(): Promise<ClaimableVendor[]> {
     const status = row?.claim_status ?? "UNCLAIMED"
     return {
       ...candidate,
-      ...(fixed && hasCoordinates ? { lat: latitude, lng: longitude } : {}),
+      ...(fixed && hasCoordinates ? { lat: latitude as number, lng: longitude as number } : {}),
       claimed: status !== "UNCLAIMED",
       claimStatus: status,
     }
@@ -78,16 +78,15 @@ async function loadStaticCatalog(): Promise<ClaimableVendor[]> {
 }
 
 async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
-  const rows: DatabaseCandidate[] = []
-  for (let offset = 0; offset < MAX_CANDIDATES; offset += PAGE_SIZE) {
-    const page = await supabaseServiceFetch<DatabaseCandidate[]>(
-      `vendors?seed_id=like.seed-*&is_live=eq.false&select=id,seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc&limit=${PAGE_SIZE}`,
-      { headers: { Range: `${offset}-${offset + PAGE_SIZE - 1}` } },
-    )
-    rows.push(...page)
-    if (page.length < PAGE_SIZE) break
-  }
-
+  const pages = await Promise.all(
+    Array.from({ length: MAX_CANDIDATES / PAGE_SIZE }, (_, index) =>
+      supabaseServiceFetch<DatabaseCandidate[]>(
+        `vendors?seed_id=like.seed-*&is_live=eq.false&select=id,seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc&limit=${PAGE_SIZE}`,
+        { headers: { Range: `${index * PAGE_SIZE}-${(index + 1) * PAGE_SIZE - 1}` } },
+      ),
+    ),
+  )
+  const rows = pages.flat().slice(0, MAX_CANDIDATES)
   const staticBySeed = new Map(SEEDED_CLAIMABLE_VENDORS.map(candidate => [candidate.id, candidate]))
   return rows.map(row => {
     const existing = staticBySeed.get(row.seed_id)
