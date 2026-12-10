@@ -16,10 +16,16 @@ for (const path of ["/agents", "/agents/advertising-search-analyst"]) {
   const page = await fetch(`${base}${path}`, { redirect: "manual" })
   check(`Unauthenticated ${path} redirects to operator sign-in`, page.status >= 300 && page.status < 400 && (page.headers.get("location") || "").includes("/agents/login"))
 }
-for (const path of ["/host/invitations", "/vendor-studio"]) {
-  const page = await fetch(`${base}${path}`, { redirect: "manual" })
-  check(`Unauthenticated ${path} redirects to account sign-in`, page.status >= 300 && page.status < 400 && (page.headers.get("location") || "").includes("/account"))
-}
+const hostPage = await fetch(`${base}/host/invitations`, { redirect: "manual" })
+const hostLocation = hostPage.headers.get("location") || ""
+check("Private Host Studio redirects to sign-in with a safe return path", hostPage.status >= 300 && hostPage.status < 400 && hostLocation.includes("/account") && decodeURIComponent(hostLocation).includes("/host/invitations"))
+
+const vendorStudioPage = await fetch(`${base}/vendor-studio`, { redirect: "manual" })
+check("Unauthenticated /vendor-studio redirects to account sign-in", vendorStudioPage.status >= 300 && vendorStudioPage.status < 400 && (vendorStudioPage.headers.get("location") || "").includes("/account"))
+
+const hostSignInPage = await fetch(`${base}/account?reason=host-private-event&next=%2Fhost%2Finvitations`, { redirect: "manual" })
+const hostSignInHtml = await hostSignInPage.text()
+check("Private-event sign-in page explains the requirement and return flow", hostSignInPage.status === 200 && hostSignInHtml.includes("Trying to host a private event?") && hostSignInHtml.includes("Private Host Studio"))
 
 const apiUnauth = await fetch(`${base}/api/agents/advertising-search-analyst`, {
   method: "POST",
