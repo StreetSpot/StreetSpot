@@ -1,0 +1,76 @@
+name: StreetSpot Global Places Import
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Overture Places release"
+        required: true
+        default: "2026-11-18.0"
+        type: string
+      sample_modulus:
+        description: "Deterministic global sample partitions (keep at 1000 for first run)"
+        required: true
+        default: "1000"
+        type: string
+      sample_bucket:
+        description: "Partition to import (0 through sample_modulus - 1)"
+        required: true
+        default: "0"
+        type: string
+      max_rows:
+        description: "Maximum candidates to process in this run"
+        required: true
+        default: "10000"
+        type: string
+      min_confidence:
+        description: "Minimum Overture existence-confidence score"
+        required: true
+        default: "0.92"
+        type: string
+      dry_run:
+        description: "Validate only; do not write to Supabase"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: streetspot-global-places-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Import global place candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned DuckDB
+        run: python -m pip install --disable-pip-version-check duckdb==1.4.3
+      - name: Validate importer
+        run: python -m unittest discover -s scripts -p "test_import_overture_places.py" -v
+      - name: Run Overture Places import
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          args=(
+            --release "${{ inputs.release }}"
+            --sample-modulus "${{ inputs.sample_modulus }}"
+            --sample-bucket "${{ inputs.sample_bucket }}"
+            --max-rows "${{ inputs.max_rows }}"
+            --min-confidence "${{ inputs.min_confidence }}"
+          )
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python scripts/import_overture_places.py "${args[@]}"
