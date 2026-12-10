@@ -338,8 +338,11 @@ export default function PrivateInvitationsPage() {
         applyServerFields(result, "The event draft could not be saved. No payment was taken.")
         return
       }
-      window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
-      window.localStorage.removeItem("streetspot_private_invitation_draft")
+      try {
+        window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
+      } catch {
+        // The server-side event remains available; local draft persistence is best-effort.
+      }
       setActiveEventId(result.event.id)
       const guestDraftResponse = await fetch(`/api/private-events/${encodeURIComponent(result.event.id)}/guests`, {
         method: "POST",
@@ -354,6 +357,11 @@ export default function PrivateInvitationsPage() {
       if (!guestDraftResponse.ok) {
         applyServerFields(guestDraft, "The event was saved, but the private guest list could not be saved. No payment was taken.")
         return
+      }
+      try {
+        window.localStorage.removeItem("streetspot_private_invitation_draft")
+      } catch {
+        // Keep the event usable even when browser storage is unavailable.
       }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- this API route responds with a 302 to Stripe Checkout.
       window.location.href = `/api/billing/checkout?plan=event_${selectedPlan}&eventId=${encodeURIComponent(result.event.id)}`
@@ -412,12 +420,18 @@ export default function PrivateInvitationsPage() {
   }
 
   function saveDraft() {
-    localStorage.setItem("streetspot_private_invitation_draft", JSON.stringify({
-      eventType, eventName, hostName, date, time, venue, venueLabel: confirmedPin?.label,
-      confirmedPin: confirmedPin ? { label: confirmedPin.label, latitude: confirmedPin.latitude, longitude: confirmedPin.longitude } : null,
-      message, style, guestsText, selectedPlan, savedAt: new Date().toISOString(),
-    }))
-    setNotice("Private invitation draft saved on this device only. No guests were invited and no map pin was published.")
+    try {
+      window.localStorage.setItem("streetspot_private_invitation_draft", JSON.stringify({
+        eventType, eventName, hostName, date, time, venue, venueLabel: confirmedPin?.label,
+        confirmedPin: confirmedPin ? { label: confirmedPin.label, latitude: confirmedPin.latitude, longitude: confirmedPin.longitude } : null,
+        message, style, guestsText, selectedPlan, savedAt: new Date().toISOString(),
+      }))
+      setNotice("Private invitation draft saved on this device only. No guests were invited and no map pin was published.")
+      return true
+    } catch {
+      setNotice("Browser storage is unavailable. StreetSpot will still send you to sign in, but this device may not retain your unsaved draft.")
+      return false
+    }
   }
 
   async function copyPreview() {
