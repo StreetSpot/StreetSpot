@@ -49,12 +49,19 @@ export const claimStore = {
   async refreshFromServer() {
     ensureInit()
     try {
-      const response = await fetch("/api/vendor-candidates", { cache: "no-store" })
-      if (!response.ok) return
-      const payload = await response.json() as { vendors?: ClaimableVendor[] }
-      if (!Array.isArray(payload.vendors)) return
+      const catalog: ClaimableVendor[] = []
+      let offset = 0
+      while (true) {
+        const response = await fetch(`/api/vendor-candidates?offset=${offset}`, { cache: "no-store" })
+        if (!response.ok) return
+        const payload = await response.json() as { vendors?: ClaimableVendor[]; nextOffset?: number | null }
+        if (!Array.isArray(payload.vendors)) return
+        catalog.push(...payload.vendors)
+        if (typeof payload.nextOffset !== "number") break
+        offset = payload.nextOffset
+      }
       const previous = new Map(vendors.map((vendor) => [vendor.id, vendor]))
-      vendors = payload.vendors.map((remote) => {
+      vendors = catalog.map((remote) => {
         const local = previous.get(remote.id)
         const pending = remote.claimStatus === "PENDING_VERIFICATION"
         return {
