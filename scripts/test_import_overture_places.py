@@ -27,7 +27,7 @@ class OvertureImporterTests(unittest.TestCase):
         self.assertFalse(vendor["is_live"])
         self.assertFalse(vendor["is_premium"])
         self.assertIn("CDLA-Permissive-2.0", vendor["description"])
-        self.assertIn("verify before publishing", vendor["description"])
+        self.assertIn("owner verification required before publishing", vendor["description"])
         self.assertEqual(location["latitude"], 34.1)
         self.assertEqual(location["longitude"], -80.5)
 
