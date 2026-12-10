@@ -21,7 +21,38 @@ export async function POST(request: NextRequest) {
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     })
-    if (!upstream.ok) return NextResponse.json({ ok: false, error: "Email or password was not accepted." }, { status: 401, headers: { "Cache-Control": "no-store" } })
+    if (!upstream.ok) {
+      const authError = await upstream.json().catch(() => ({})) as {
+        code?: unknown
+        error_code?: unknown
+      }
+      const code = typeof authError.code === "string"
+        ? authError.code
+        : typeof authError.error_code === "string"
+          ? authError.error_code
+          : ""
+
+
+
+      if (upstream.status === 429 || code === "over_request_rate_limit" || code === "too_many_requests") {
+        return NextResponse.json({
+          ok: false,
+          error: "There have been too many sign-in attempts. Wait a few minutes, then try again.",
+        }, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "60" } })
+      }
+
+      if (upstream.status >= 500) {
+        return NextResponse.json({
+          ok: false,
+          error: "StreetSpot account services are temporarily unavailable. Wait a few minutes and try again. If the problem continues, contact support@streetspotapp.com.",
+        }, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30" } })
+      }
+
+      return NextResponse.json({
+        ok: false,
+        error: "We could not sign you in. Check your email address and password, and check Caps Lock. If you recently created your account, open the StreetSpot verification email first (check spam or junk), then try again. If you still need help, contact support@streetspotapp.com. Never email your password.",
+      }, { status: 401, headers: { "Cache-Control": "no-store" } })
+    }
     const session = await upstream.json() as SupabaseSession
     if (typeof session.access_token !== "string" || typeof session.refresh_token !== "string") {
       return NextResponse.json({ ok: false, error: "The account needs email verification before sign-in." }, { status: 403 })
