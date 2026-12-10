@@ -37,7 +37,7 @@ class OvertureImporterTests(unittest.TestCase):
     def test_license_summary_is_deterministic(self):
         sources = [
             {"dataset": "meta", "license": "CDLA-Permissive-2.0"},
-            {"dataset": "foursquare", "license": "Apache-2.0"},
+            {"provider": "Foursquare", "resource": "places", "version": "2026-03-18", "license": "Apache-2.0"},
             {"dataset": "meta", "license": "CDLA-Permissive-2.0"},
         ]
         self.assertEqual(
