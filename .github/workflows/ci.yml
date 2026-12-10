@@ -42,6 +42,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Verify migration history and least-privilege grants
         run: pnpm run check:migration-grants
+      - name: Test global places importer
+        run: python -m unittest discover -s scripts -p "test_import_overture_places.py" -v
       - name: Lint
         run: pnpm run lint
       - name: Typecheck
