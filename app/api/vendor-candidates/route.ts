@@ -112,7 +112,7 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
       country: existing?.country,
       area: existing?.area ?? metadata.address ?? undefined,
       address: existing?.address ?? metadata.address ?? undefined,
-      ...(hasCoordinates ? { lat: location.latitude, lng: location.longitude, isFixedLocation: true } : {}),
+      ...(location && hasCoordinates ? { lat: location.latitude, lng: location.longitude, isFixedLocation: true } : {}),
       ...(description.includes("Overture Places candidate") || description.includes("Overture Maps Places")
         ? { source: "Overture Maps Places" }
         : existing?.source ? { source: existing.source } : {}),
