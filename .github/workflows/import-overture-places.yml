@@ -53,7 +53,6 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-          cache: pip
       - name: Install pinned DuckDB
         run: python -m pip install --disable-pip-version-check duckdb==1.4.3
       - name: Validate importer
@@ -62,15 +61,26 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          INPUT_RELEASE: ${{ inputs.release }}
+          INPUT_SAMPLE_MODULUS: ${{ inputs.sample_modulus }}
+          INPUT_SAMPLE_BUCKET: ${{ inputs.sample_bucket }}
+          INPUT_MAX_ROWS: ${{ inputs.max_rows }}
+          INPUT_MIN_CONFIDENCE: ${{ inputs.min_confidence }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
         run: |
+          set -euo pipefail
           args=(
-            --release "${{ inputs.release }}"
-            --sample-modulus "${{ inputs.sample_modulus }}"
-            --sample-bucket "${{ inputs.sample_bucket }}"
-            --max-rows "${{ inputs.max_rows }}"
-            --min-confidence "${{ inputs.min_confidence }}"
+            --release "$INPUT_RELEASE"
+            --sample-modulus "$INPUT_SAMPLE_MODULUS"
+            --sample-bucket "$INPUT_SAMPLE_BUCKET"
+            --max-rows "$INPUT_MAX_ROWS"
+            --min-confidence "$INPUT_MIN_CONFIDENCE"
           )
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
             args+=(--dry-run)
+          elif [ "$INPUT_DRY_RUN" != "false" ]; then
+            echo "Invalid dry_run input; expected true or false." >&2
+            exit 2
           fi
           python scripts/import_overture_places.py "${args[@]}"
