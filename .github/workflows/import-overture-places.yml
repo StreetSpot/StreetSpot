@@ -66,16 +66,23 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          IMPORT_RELEASE: ${{ inputs.release }}
+          IMPORT_SAMPLE_MODULUS: ${{ inputs.sample_modulus }}
+          IMPORT_SAMPLE_BUCKET: ${{ inputs.sample_bucket }}
+          IMPORT_SAMPLE_OFFSET: ${{ inputs.sample_offset }}
+          IMPORT_MAX_ROWS: ${{ inputs.max_rows }}
+          IMPORT_MIN_CONFIDENCE: ${{ inputs.min_confidence }}
+          IMPORT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(
-            --release "${{ inputs.release }}"
-            --sample-modulus "${{ inputs.sample_modulus }}"
-            --sample-bucket "${{ inputs.sample_bucket }}"
-            --sample-offset "${{ inputs.sample_offset }}"
-            --max-rows "${{ inputs.max_rows }}"
-            --min-confidence "${{ inputs.min_confidence }}"
+            --release "$IMPORT_RELEASE"
+            --sample-modulus "$IMPORT_SAMPLE_MODULUS"
+            --sample-bucket "$IMPORT_SAMPLE_BUCKET"
+            --sample-offset "$IMPORT_SAMPLE_OFFSET"
+            --max-rows "$IMPORT_MAX_ROWS"
+            --min-confidence "$IMPORT_MIN_CONFIDENCE"
           )
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$IMPORT_DRY_RUN" = "true" ]; then
             args+=(--dry-run)
           fi
           python scripts/import_overture_places.py "${args[@]}"
