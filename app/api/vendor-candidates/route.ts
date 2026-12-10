@@ -123,6 +123,12 @@ export async function GET(request: Request) {
     const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0
       ? Math.min(requestedOffset, MAX_CANDIDATES)
       : 0
+    if (offset >= MAX_CANDIDATES) {
+      return NextResponse.json(
+        { ok: true, vendors: [], nextOffset: null, truncated: true },
+        { headers: { "Cache-Control": "no-store" } },
+      )
+    }
     const limit = Math.min(PAGE_SIZE, MAX_CANDIDATES - offset)
     const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
     const allStatic = hasServiceKey ? null : await loadStaticCatalog()
