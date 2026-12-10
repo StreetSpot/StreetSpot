@@ -106,8 +106,45 @@ export default function PrivateInvitationsPage() {
 
   /* eslint-disable react-hooks/set-state-in-effect -- restore the pending event from browser storage on mount. */
   useEffect(() => {
-    const eventId = window.localStorage.getItem("streetspot_pending_event_id")
-    if (!eventId) return
+    let eventId: string | null = null
+    let savedDraft: string | null = null
+    try {
+      eventId = window.localStorage.getItem("streetspot_pending_event_id")
+      savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
+    } catch {
+      setNotice("Browser storage is unavailable. You can still use the Private Host Studio, but this device cannot restore a saved draft.")
+      return
+    }
+    let draftRestored = false
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft) as Record<string, unknown>
+        if (typeof draft.eventType === "string") setEventType(draft.eventType)
+        if (typeof draft.eventName === "string") setEventName(draft.eventName)
+        if (typeof draft.hostName === "string") setHostName(draft.hostName)
+        if (typeof draft.date === "string") setDate(draft.date)
+        if (typeof draft.time === "string") setTime(draft.time)
+        if (typeof draft.venue === "string") setVenue(draft.venue)
+        if (typeof draft.message === "string") setMessage(draft.message)
+        if (typeof draft.style === "string" && draft.style in styles) setStyle(draft.style as Style)
+        if (typeof draft.guestsText === "string") setGuestsText(draft.guestsText)
+        if (draft.selectedPlan === "invite" || draft.selectedPlan === "hosted" || draft.selectedPlan === "signature") setSelectedPlan(draft.selectedPlan)
+        if (draft.confirmedPin && typeof draft.confirmedPin === "object") {
+          const pin = draft.confirmedPin as Record<string, unknown>
+          if (typeof pin.label === "string" && typeof pin.latitude === "number" && Number.isFinite(pin.latitude) && typeof pin.longitude === "number" && Number.isFinite(pin.longitude)) {
+            setConfirmedPin({ label: pin.label, latitude: pin.latitude, longitude: pin.longitude })
+            setVenueQuery(pin.label)
+          }
+        }
+        draftRestored = true
+      } catch {
+        setNotice("Your saved private-event draft could not be restored. Please review the details before continuing.")
+      }
+    }
+    if (!eventId) {
+      if (draftRestored) setNotice("Your saved private-event details were restored. Sign in to continue creating your event.")
+      return
+    }
     setActiveEventId(eventId)
     void (async () => {
       try {
@@ -118,7 +155,10 @@ export default function PrivateInvitationsPage() {
         ])
         if (guestsResponse.ok) {
           const guests = await guestsResponse.json() as { emails?: unknown }
-          if (Array.isArray(guests.emails)) setGuestsText(guests.emails.filter((email): email is string => typeof email === "string").join("\n"))
+          if (Array.isArray(guests.emails)) {
+            const savedEmails = guests.emails.filter((email): email is string => typeof email === "string")
+            if (savedEmails.length > 0 || !draftRestored) setGuestsText(savedEmails.join("\n"))
+          }
         }
         if (eventResponse.ok) {
           const payload = await eventResponse.json() as { event?: Record<string, unknown> }
@@ -301,7 +341,8 @@ export default function PrivateInvitationsPage() {
         }),
       })
       if (response.status === 401) {
-        router.push(`/account?next=${encodeURIComponent("/host/invitations")}`)
+        saveDraft()
+        router.push(`/account?reason=host-private-event&next=${encodeURIComponent("/host/invitations")}`)
         return
       }
       const result = await response.json() as { ok?: boolean; error?: string; fields?: FieldErrors; event?: { id: string } }
@@ -309,7 +350,11 @@ export default function PrivateInvitationsPage() {
         applyServerFields(result, "The event draft could not be saved. No payment was taken.")
         return
       }
-      window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
+      try {
+        window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
+      } catch {
+        // The server-side event remains available; local draft persistence is best-effort.
+      }
       setActiveEventId(result.event.id)
       const guestDraftResponse = await fetch(`/api/private-events/${encodeURIComponent(result.event.id)}/guests`, {
         method: "POST",
@@ -317,13 +362,18 @@ export default function PrivateInvitationsPage() {
         body: JSON.stringify({ emails: parsedGuests.emails, plan: selectedPlan }),
       })
       if (guestDraftResponse.status === 401) {
-        router.push("/account?next=" + encodeURIComponent("/host/invitations"))
+        router.push("/account?reason=host-private-event&next=" + encodeURIComponent("/host/invitations"))
         return
       }
       const guestDraft = await guestDraftResponse.json() as { ok?: boolean; error?: string; fields?: FieldErrors; invalidEmails?: string[] }
       if (!guestDraftResponse.ok) {
         applyServerFields(guestDraft, "The event was saved, but the private guest list could not be saved. No payment was taken.")
         return
+      }
+      try {
+        window.localStorage.removeItem("streetspot_private_invitation_draft")
+      } catch {
+        // Keep the event usable even when browser storage is unavailable.
       }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- this API route responds with a 302 to Stripe Checkout.
       window.location.href = `/api/billing/checkout?plan=event_${selectedPlan}&eventId=${encodeURIComponent(result.event.id)}`
@@ -350,7 +400,7 @@ export default function PrivateInvitationsPage() {
     try {
       const response = await fetch(`/api/private-events/${encodeURIComponent(activeEventId)}/publish`, { method: "POST" })
       if (response.status === 401) {
-        router.push("/account?next=" + encodeURIComponent("/host/invitations"))
+        router.push("/account?reason=host-private-event&next=" + encodeURIComponent("/host/invitations"))
         return
       }
       const result = await response.json() as { ok?: boolean; error?: string }
@@ -364,7 +414,7 @@ export default function PrivateInvitationsPage() {
         body: JSON.stringify({ emails: parsedGuests.emails }),
       })
       if (inviteResponse.status === 401) {
-        router.push("/account?next=" + encodeURIComponent("/host/invitations"))
+        router.push("/account?reason=host-private-event&next=" + encodeURIComponent("/host/invitations"))
         return
       }
       const inviteResult = await inviteResponse.json() as { ok?: boolean; error?: string; fields?: FieldErrors; invalidEmails?: string[]; invites?: Array<{ email: string; url: string }> }
@@ -382,10 +432,18 @@ export default function PrivateInvitationsPage() {
   }
 
   function saveDraft() {
-    localStorage.setItem("streetspot_private_invitation_draft", JSON.stringify({
-      eventType, eventName, hostName, date, time, venue, venueLabel: confirmedPin?.label, message, style, guestsText, selectedPlan, savedAt: new Date().toISOString(),
-    }))
-    setNotice("Private invitation draft saved on this device only. No guests were invited and no map pin was published.")
+    try {
+      window.localStorage.setItem("streetspot_private_invitation_draft", JSON.stringify({
+        eventType, eventName, hostName, date, time, venue, venueLabel: confirmedPin?.label,
+        confirmedPin: confirmedPin ? { label: confirmedPin.label, latitude: confirmedPin.latitude, longitude: confirmedPin.longitude } : null,
+        message, style, guestsText, selectedPlan, savedAt: new Date().toISOString(),
+      }))
+      setNotice("Private invitation draft saved on this device only. No guests were invited and no map pin was published.")
+      return true
+    } catch {
+      setNotice("Browser storage is unavailable. StreetSpot will still send you to sign in, but this device may not retain your unsaved draft.")
+      return false
+    }
   }
 
   async function copyPreview() {
