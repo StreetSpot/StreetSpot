@@ -1,1 +1,2 @@
-# No pending migrations. All repository SQL files are recorded as production-applied.
+# Pending migrations are committed to source but not yet applied to production.
+20261210182338
