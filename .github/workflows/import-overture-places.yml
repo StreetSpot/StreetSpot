@@ -18,6 +18,11 @@ on:
         required: true
         default: "0"
         type: string
+      sample_offset:
+        description: "Stable row offset within the selected partition"
+        required: true
+        default: "0"
+        type: string
       max_rows:
         description: "Maximum candidates to process in this run"
         required: true
@@ -67,6 +72,7 @@ jobs:
             --release "${{ inputs.release }}"
             --sample-modulus "${{ inputs.sample_modulus }}"
             --sample-bucket "${{ inputs.sample_bucket }}"
+            --sample-offset "${{ inputs.sample_offset }}"
             --max-rows "${{ inputs.max_rows }}"
             --min-confidence "${{ inputs.min_confidence }}"
           )
