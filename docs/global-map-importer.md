@@ -1,0 +1,55 @@
+# StreetSpot Global Places Importer
+
+The importer stages fixed-location businesses and public destinations from Overture Maps Places into StreetSpot's existing `vendors` and `vendor_locations` tables.
+
+## Important scope
+
+Overture Places describes stationary, publicly observable places. It explicitly excludes movable entities such as food carts, vehicles, and food trucks. This pipeline therefore expands the fixed-location business map; mobile vendors need a separate source and workflow.
+
+The November 18, 2026 Overture Places release contains roughly 90 million features globally. The importer deliberately takes a deterministic hash partition rather than attempting to insert the entire corpus into StreetSpot in one run.
+
+## Safety guarantees
+
+- Every imported row uses a stable `seed-overture-{GERS ID}` seed key.
+- New candidates are created with `is_live=false`, `is_premium=false`, and no owner.
+- New location rows are created with `is_live=false`.
+- Existing seed rows are ignored on conflict; existing names, descriptions, owners, live states, and coordinates are not overwritten.
+- Candidates with missing names, invalid coordinates, low confidence, or permanently-closed status are excluded.
+- Source dataset and license details are retained in the candidate description. No phone numbers, email addresses, or personal contact fields are imported.
+- The script uses only the Supabase service-role key in the GitHub Actions runtime. It is never written to source code or browser variables.
+
+## One-time GitHub configuration
+
+Add these repository Actions secrets:
+
+- `SUPABASE_URL`: the StreetSpot Supabase project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: the project's service-role key. Never use a publishable/anon key here.
+
+The same service-role key must also be configured as a server-only Vercel environment variable named `SUPABASE_SERVICE_ROLE_KEY` for the dynamic candidate API to display imported rows. Do not prefix it with `NEXT_PUBLIC_`.
+
+## Run
+
+1. Open **GitHub → StreetSpot/StreetSpot → Actions → StreetSpot Global Places Import**.
+2. Select **Run workflow**.
+3. Keep `dry_run=true` for the first run. Review the candidate count and logs.
+4. For the write run, set `dry_run=false`, keep the first batch at 10,000 rows, and use sample bucket `0` of `1000`.
+5. Repeat with buckets 1, 2, 3, etc. to add more globally distributed candidates. Keep the same sample modulus for a consistent partition scheme.
+6. Use a newer Overture release when published. The seed IDs make re-runs idempotent; existing rows are intentionally not overwritten.
+
+## Current defaults
+
+- Release: `2026-11-18.0`
+- Confidence floor: `0.92`
+- Sample: bucket `0` of `1000`
+- Per-run cap: `10,000`
+- Batch writes: 250 rows
+- Dry run: enabled
+
+A confidence score is an existence signal, not proof that a business is currently open or accurate. Imported listings remain candidates and must be claimed and verified before they can become live vendors.
+
+## Attribution
+
+Overture Places is published under source-dependent licenses including CDLA Permissive 2.0, Apache 2.0, and CC0. The importer preserves the upstream source/license names from each record. Review the official attribution requirements before redistributing derived data:
+
+- https://docs.overturemaps.org/guides/places/
+- https://docs.overturemaps.org/attribution/
