@@ -110,37 +110,39 @@ export default function PrivateInvitationsPage() {
     let savedDraft: string | null = null
     try {
       eventId = window.localStorage.getItem("streetspot_pending_event_id")
-      if (!eventId) savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
+      savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
     } catch {
       setNotice("Browser storage is unavailable. You can still use the Private Host Studio, but this device cannot restore a saved draft.")
       return
     }
-    if (!eventId) {
-      if (savedDraft) {
-        try {
-          const draft = JSON.parse(savedDraft) as Record<string, unknown>
-          if (typeof draft.eventType === "string") setEventType(draft.eventType)
-          if (typeof draft.eventName === "string") setEventName(draft.eventName)
-          if (typeof draft.hostName === "string") setHostName(draft.hostName)
-          if (typeof draft.date === "string") setDate(draft.date)
-          if (typeof draft.time === "string") setTime(draft.time)
-          if (typeof draft.venue === "string") setVenue(draft.venue)
-          if (typeof draft.message === "string") setMessage(draft.message)
-          if (typeof draft.style === "string" && draft.style in styles) setStyle(draft.style as Style)
-          if (typeof draft.guestsText === "string") setGuestsText(draft.guestsText)
-          if (draft.selectedPlan === "invite" || draft.selectedPlan === "hosted" || draft.selectedPlan === "signature") setSelectedPlan(draft.selectedPlan)
-          if (draft.confirmedPin && typeof draft.confirmedPin === "object") {
-            const pin = draft.confirmedPin as Record<string, unknown>
-            if (typeof pin.label === "string" && typeof pin.latitude === "number" && Number.isFinite(pin.latitude) && typeof pin.longitude === "number" && Number.isFinite(pin.longitude)) {
-              setConfirmedPin({ label: pin.label, latitude: pin.latitude, longitude: pin.longitude })
-              setVenueQuery(pin.label)
-            }
+    let draftRestored = false
+    if (savedDraft) {
+      try {
+        const draft = JSON.parse(savedDraft) as Record<string, unknown>
+        if (typeof draft.eventType === "string") setEventType(draft.eventType)
+        if (typeof draft.eventName === "string") setEventName(draft.eventName)
+        if (typeof draft.hostName === "string") setHostName(draft.hostName)
+        if (typeof draft.date === "string") setDate(draft.date)
+        if (typeof draft.time === "string") setTime(draft.time)
+        if (typeof draft.venue === "string") setVenue(draft.venue)
+        if (typeof draft.message === "string") setMessage(draft.message)
+        if (typeof draft.style === "string" && draft.style in styles) setStyle(draft.style as Style)
+        if (typeof draft.guestsText === "string") setGuestsText(draft.guestsText)
+        if (draft.selectedPlan === "invite" || draft.selectedPlan === "hosted" || draft.selectedPlan === "signature") setSelectedPlan(draft.selectedPlan)
+        if (draft.confirmedPin && typeof draft.confirmedPin === "object") {
+          const pin = draft.confirmedPin as Record<string, unknown>
+          if (typeof pin.label === "string" && typeof pin.latitude === "number" && Number.isFinite(pin.latitude) && typeof pin.longitude === "number" && Number.isFinite(pin.longitude)) {
+            setConfirmedPin({ label: pin.label, latitude: pin.latitude, longitude: pin.longitude })
+            setVenueQuery(pin.label)
           }
-          setNotice("Your saved private-event details were restored. Sign in to continue creating your event.")
-        } catch {
-          setNotice("Your saved private-event draft could not be restored. Please review the details before continuing.")
         }
+        draftRestored = true
+      } catch {
+        setNotice("Your saved private-event draft could not be restored. Please review the details before continuing.")
       }
+    }
+    if (!eventId) {
+      if (draftRestored) setNotice("Your saved private-event details were restored. Sign in to continue creating your event.")
       return
     }
     setActiveEventId(eventId)
@@ -153,7 +155,10 @@ export default function PrivateInvitationsPage() {
         ])
         if (guestsResponse.ok) {
           const guests = await guestsResponse.json() as { emails?: unknown }
-          if (Array.isArray(guests.emails)) setGuestsText(guests.emails.filter((email): email is string => typeof email === "string").join("\n"))
+          if (Array.isArray(guests.emails)) {
+            const savedEmails = guests.emails.filter((email): email is string => typeof email === "string")
+            if (savedEmails.length > 0 || !draftRestored) setGuestsText(savedEmails.join("\n"))
+          }
         }
         if (eventResponse.ok) {
           const payload = await eventResponse.json() as { event?: Record<string, unknown> }
