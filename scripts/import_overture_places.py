@@ -115,9 +115,12 @@ def license_summary(raw_sources: Any) -> str:
     for source in raw_sources:
         if not isinstance(source, dict):
             continue
-        dataset = str(source.get("dataset") or source.get("provider") or "unknown")
+        provider = str(source.get("provider") or source.get("dataset") or "unknown").strip().lower()
+        resource = str(source.get("resource") or "").strip().lower()
+        version = str(source.get("version") or "").strip()
         license_name = str(source.get("license") or "not_provided")
-        items.append(f"{dataset}:{license_name}")
+        label = provider + (f"/{resource}" if resource else "") + (f"@{version}" if version else "")
+        items.append(f"{label}:{license_name}")
     return "source_licenses=" + ",".join(sorted(set(items))) if items else "source_license=not_provided"
 
 
