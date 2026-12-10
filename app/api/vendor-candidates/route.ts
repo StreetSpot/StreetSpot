@@ -33,7 +33,7 @@ type DatabaseCandidate = {
 }
 
 const PAGE_SIZE = 1000
-const MAX_CANDIDATES = 2000
+const MAX_CANDIDATES = 10000
 
 function validCoordinates(latitude: unknown, longitude: unknown): boolean {
   return typeof latitude === "number" && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
@@ -77,7 +77,7 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
   const pages = await Promise.all(
     Array.from({ length: MAX_CANDIDATES / PAGE_SIZE }, (_, index) =>
       supabaseServiceFetch<DatabaseCandidate[]>(
-        `vendors?seed_id=like.seed-*&is_live=eq.false&select=seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc&limit=${PAGE_SIZE}`,
+        `vendors?seed_id=like.seed-*&is_live=eq.false&select=seed_id,name,description,category,owner_id,vendor_locations(latitude,longitude,is_live,updated_at),vendor_claims(status)&order=seed_id.asc`,
         { headers: { Range: `${index * PAGE_SIZE}-${(index + 1) * PAGE_SIZE - 1}` } },
       ),
     ),
