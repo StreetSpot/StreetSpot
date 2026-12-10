@@ -32,13 +32,7 @@ export async function POST(request: NextRequest) {
           ? authError.error_code
           : ""
 
-      // Keep all credential failures indistinguishable to prevent account enumeration.
-      if (code === "email_not_confirmed") {
-        return NextResponse.json({
-          ok: false,
-          error: "We could not sign you in. Check your email and password. If you recently created your account, open the StreetSpot verification email first (check spam or junk), then try again. If you still need help, contact support@streetspotapp.com. Never email your password.",
-        }, { status: 401, headers: { "Cache-Control": "no-store" } })
-      }
+
 
       if (upstream.status === 429 || code === "over_request_rate_limit" || code === "too_many_requests") {
         return NextResponse.json({
@@ -56,7 +50,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         ok: false,
-        error: "We could not sign you in with those details. Check that you are using the email address registered to your StreetSpot account, re-enter your password, and check Caps Lock. If you still cannot sign in, contact support@streetspotapp.com. Never email your password.",
+        error: "We could not sign you in. Check your email address and password, and check Caps Lock. If you recently created your account, open the StreetSpot verification email first (check spam or junk), then try again. If you still need help, contact support@streetspotapp.com. Never email your password.",
       }, { status: 401, headers: { "Cache-Control": "no-store" } })
     }
     const session = await upstream.json() as SupabaseSession
