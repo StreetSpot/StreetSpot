@@ -330,43 +330,47 @@ export default function PrivateInvitationsPage() {
     setBusy(true)
     setNotice("")
     try {
-      const response = await fetch("/api/private-events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: eventName.trim(),
-          eventType,
-          hostName: hostName.trim(),
-          startsAt: new Date(`${date}T${time}`).toISOString(),
-          venueLabel: venue.trim(),
-          latitude: confirmedPin.latitude,
-          longitude: confirmedPin.longitude,
-          invitationStyle: style,
-          invitationMessage: message,
-        }),
-      })
-      if (response.status === 401) {
-        saveDraft()
-        router.push(`/account?reason=host-private-event&next=${encodeURIComponent("/host/invitations")}`)
-        return
-      }
-      const result = await response.json() as { ok?: boolean; error?: string; fields?: FieldErrors; event?: { id: string } }
-      if (!response.ok || !result.event?.id) {
-        applyServerFields(result, "The event draft could not be saved. No payment was taken.")
-        return
+      let eventId = activeEventId
+      if (!eventId) {
+        const response = await fetch("/api/private-events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: eventName.trim(),
+            eventType,
+            hostName: hostName.trim(),
+            startsAt: new Date(date + "T" + time).toISOString(),
+            venueLabel: venue.trim(),
+            latitude: confirmedPin.latitude,
+            longitude: confirmedPin.longitude,
+            invitationStyle: style,
+            invitationMessage: message,
+          }),
+        })
+        if (response.status === 401) {
+          saveDraft()
+          router.push("/account?reason=host-private-event&next=" + encodeURIComponent("/host/invitations"))
+          return
+        }
+        const result = await response.json() as { ok?: boolean; error?: string; fields?: FieldErrors; event?: { id: string } }
+        if (!response.ok || !result.event?.id) {
+          applyServerFields(result, "The event draft could not be saved. No payment was taken.")
+          return
+        }
+        eventId = result.event.id
+        setActiveEventId(eventId)
       }
       try {
-        window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
+        window.localStorage.setItem("streetspot_pending_event_id", eventId)
       } catch {
         try {
-          window.sessionStorage.setItem("streetspot_pending_event_id", result.event.id)
+          window.sessionStorage.setItem("streetspot_pending_event_id", eventId)
         } catch {
-          setNotice("Your event draft was saved, but this browser could not store its recovery ID. No payment was taken. Enable browser storage or try another browser before continuing.")
+          setNotice("Your event draft is saved, but this browser cannot store its recovery ID yet. No payment was taken. Enable browser storage and retry; StreetSpot will reuse this saved event rather than create another one.")
           return
         }
       }
-      setActiveEventId(result.event.id)
-      const guestDraftResponse = await fetch(`/api/private-events/${encodeURIComponent(result.event.id)}/guests`, {
+      const guestDraftResponse = await fetch("/api/private-events/" + encodeURIComponent(eventId) + "/guests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ emails: parsedGuests.emails, plan: selectedPlan }),
@@ -386,7 +390,7 @@ export default function PrivateInvitationsPage() {
         // Keep the event usable even when browser storage is unavailable.
       }
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- this API route responds with a 302 to Stripe Checkout.
-      window.location.href = `/api/billing/checkout?plan=event_${selectedPlan}&eventId=${encodeURIComponent(result.event.id)}`
+      window.location.href = `/api/billing/checkout?plan=event_${selectedPlan}&eventId=${encodeURIComponent(eventId)}`
     } catch {
       setNotice("StreetSpot could not save the event draft. Check your connection and try again. No payment was taken.")
     } finally {
