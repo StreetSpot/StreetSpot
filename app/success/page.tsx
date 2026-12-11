@@ -38,7 +38,19 @@ export default function PaymentReturnPage() {
       }
       const result = await response.json() as { activeFeatures?: string[] }
       const active = Array.isArray(result.activeFeatures) ? [...result.activeFeatures] : []
-      const pendingEventId = window.localStorage.getItem("streetspot_pending_event_id")
+      let pendingEventId: string | null = null
+      try {
+        pendingEventId = window.localStorage.getItem("streetspot_pending_event_id")
+      } catch {
+        // Fall back to this-tab storage when persistent browser storage is blocked.
+      }
+      if (!pendingEventId) {
+        try {
+          pendingEventId = window.sessionStorage.getItem("streetspot_pending_event_id")
+        } catch {
+          // No browser storage is available; account entitlements can still be checked.
+        }
+      }
       if (pendingEventId) {
         try {
           const purchaseResponse = await fetch(`/api/private-events/${encodeURIComponent(pendingEventId)}/purchase`, { cache: "no-store" })
