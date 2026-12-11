@@ -51,6 +51,8 @@ const serviceOnlyTables = new Set([
   "private.vendor_source_provenance",
 ]);
 
+const serviceOnlyFunctions = ["public.get_vendor_source_attributions"];
+
 const hasTableRef = (statement, ref) => statement.toLowerCase().includes(ref.toLowerCase());
 
 for (const name of names) {
@@ -59,6 +61,15 @@ for (const name of names) {
   const creates = [...sql.matchAll(/\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:(public|private)\s*\.\s*)?([a-z_][a-z0-9_$]*)/ig)];
   const grants = [...sql.matchAll(/\bgrant\b[\s\S]*?;/ig)].map((m) => m[0]);
   const revokes = [...sql.matchAll(/\brevoke\b[\s\S]*?;/ig)].map((m) => m[0]);
+
+  for (const fn of serviceOnlyFunctions) {
+    if (!lowerSql.includes("function " + fn)) continue;
+    const hasClientRevoke = lowerSql.includes("revoke all on function " + fn + "(uuid[]) from public, anon, authenticated");
+    const hasServiceGrant = lowerSql.includes("grant execute on function " + fn + "(uuid[]) to service_role");
+    if (!hasClientRevoke || !hasServiceGrant) {
+      errors.push(name + ": " + fn + " must revoke execution from public/client roles and grant execute only to service_role.");
+    }
+  }
 
   for (const statement of grants) {
     const lower = statement.toLowerCase();
