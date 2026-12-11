@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { SEEDED_CLAIMABLE_VENDORS, type ClaimableVendor } from "@/lib/claimable-vendors"
 import { errorResponse, supabaseFetch, supabaseServiceFetch } from "@/lib/supabase-admin"
+import { sourceAttributionFromDescription } from "@/lib/source-attribution"
 
 export const dynamic = "force-dynamic"
 
@@ -38,25 +39,6 @@ type AttributionRow = {
   source_provider: string
   source_license: string
   attribution_notice: string
-}
-
-const FOURSQUARE_ATTRIBUTION =
-  "Data from Foursquare. Copyright 2024 Foursquare Labs, Inc. All rights reserved. Available under Apache 2.0. Foursquare data was transformed to the Overture schema. Changed: 2026-03-18. NOTICE.txt: https://opensource.foursquare.com/places-notice-txt/."
-
-function fallbackSourceAttribution(metadata: Record<string, string>): string | undefined {
-  const raw = metadata.source_licenses
-  if (!raw) return undefined
-  const notices = ["© Overture Maps Foundation."]
-  for (const entry of raw.split(",").map(value => value.trim()).filter(Boolean)) {
-    const separator = entry.lastIndexOf(":")
-    const provider = (separator >= 0 ? entry.slice(0, separator) : entry).trim()
-    const license = (separator >= 0 ? entry.slice(separator + 1) : "not_provided").trim()
-    const notice = provider.toLowerCase().includes("foursquare")
-      ? FOURSQUARE_ATTRIBUTION
-      : `Source: ${provider}; license: ${license}.`
-    if (!notices.includes(notice)) notices.push(notice)
-  }
-  return notices.join(" ")
 }
 
 const PAGE_SIZE = 1000
@@ -131,7 +113,7 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
     const description = row.description ?? ""
     const metadata = parseDescription(description)
     const provenance = attributionByVendorId.get(row.id)
-    const sourceAttribution = provenance?.attribution_notice?.trim() || fallbackSourceAttribution(metadata)
+    const sourceAttribution = provenance?.attribution_notice?.trim() || sourceAttributionFromDescription(description)
     const providerNames = provenance?.source_provider ?? metadata.source_licenses ?? ""
     const location = [...(row.vendor_locations ?? [])]
       .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0]
