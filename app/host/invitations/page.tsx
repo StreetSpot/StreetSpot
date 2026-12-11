@@ -109,11 +109,16 @@ export default function PrivateInvitationsPage() {
     let eventId: string | null = null
     let savedDraft: string | null = null
     try {
-      eventId = window.localStorage.getItem("streetspot_pending_event_id")
-      savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft")
+      eventId = window.localStorage.getItem("streetspot_pending_event_id") ?? window.sessionStorage.getItem("streetspot_pending_event_id")
+      savedDraft = window.localStorage.getItem("streetspot_private_invitation_draft") ?? window.sessionStorage.getItem("streetspot_private_invitation_draft")
     } catch {
-      setNotice("Browser storage is unavailable. You can still use the Private Host Studio, but this device cannot restore a saved draft.")
-      return
+      try {
+        eventId = window.sessionStorage.getItem("streetspot_pending_event_id")
+        savedDraft = window.sessionStorage.getItem("streetspot_private_invitation_draft")
+      } catch {
+        setNotice("Browser storage is unavailable. You can still use the Private Host Studio, but this device cannot restore a saved draft.")
+        return
+      }
     }
     let draftRestored = false
     if (savedDraft) {
@@ -141,7 +146,7 @@ export default function PrivateInvitationsPage() {
         setNotice("Your saved private-event draft could not be restored. Please review the details before continuing.")
       }
     }
-    if (!eventId) {
+    if (draftRestored || !eventId) {
       if (draftRestored) setNotice("Your saved private-event details were restored. Sign in to continue creating your event.")
       return
     }
@@ -353,7 +358,12 @@ export default function PrivateInvitationsPage() {
       try {
         window.localStorage.setItem("streetspot_pending_event_id", result.event.id)
       } catch {
-        // The server-side event remains available; local draft persistence is best-effort.
+        try {
+          window.sessionStorage.setItem("streetspot_pending_event_id", result.event.id)
+        } catch {
+          setNotice("Your event draft was saved, but this browser could not store its recovery ID. No payment was taken. Enable browser storage or try another browser before continuing.")
+          return
+        }
       }
       setActiveEventId(result.event.id)
       const guestDraftResponse = await fetch(`/api/private-events/${encodeURIComponent(result.event.id)}/guests`, {
