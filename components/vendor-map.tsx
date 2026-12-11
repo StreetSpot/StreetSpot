@@ -25,7 +25,7 @@ import {
 import { ConsentMessagePanel } from "@/components/messaging/consent-message-panel"
 import { LocateControl } from "@/components/map/locate-control"
 import { hasValidCoordinates } from "@/lib/geo"
-import type { ClaimableVendor } from "@/lib/claimable-vendors"
+import { useClaimableVendors } from "@/lib/claim-store"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 
@@ -172,7 +172,8 @@ export function VendorMap() {
   const vendorLoadStatus = useVendorLoadStatus()
   const communitySpots = useCommunitySpots()
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null)
-  const [claimablePins, setClaimablePins] = useState<ClaimableVendor[]>([])
+  const claimablePins = useClaimableVendors()
+  const [viewportVersion, setViewportVersion] = useState(0)
   const [selectedGem, setSelectedGem] = useState<CommunitySpot | null>(null)
   const [showList, setShowList] = useState(false)
   const [userPosition, setUserPosition] = useState<[number, number] | null>(null)
@@ -203,26 +204,6 @@ export function VendorMap() {
     return () => clearInterval(iv)
   }, [])
 
-  useEffect(() => {
-    let cancelled = false
-    const loadClaimablePins = async () => {
-      try {
-        const response = await fetch("/api/vendor-candidates", { cache: "no-store" })
-        if (!response.ok) return
-        const payload = await response.json() as { vendors?: ClaimableVendor[] }
-        if (!cancelled && Array.isArray(payload.vendors)) setClaimablePins(payload.vendors)
-      } catch {
-        // Keep live vendors and community spots usable if the claim catalog is unavailable.
-      }
-    }
-    void loadClaimablePins()
-    const interval = window.setInterval(() => void loadClaimablePins(), 60000)
-    return () => {
-      cancelled = true
-      window.clearInterval(interval)
-    }
-  }, [])
-
   const selectVendor = useCallback((vendor: Vendor) => {
     setSelectedVendor(vendor)
     setSelectedGem(null)
@@ -249,6 +230,7 @@ export function VendorMap() {
       .addAttribution(
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       )
+    map.on("moveend", () => setViewportVersion(version => version + 1))
     mapRef.current = map
   }, [anchorLat, anchorLng, anchorIsUserLocation])
 
@@ -328,16 +310,18 @@ export function VendorMap() {
     claimableMarkersRef.current.forEach((marker) => marker.remove())
     claimableMarkersRef.current = []
     const liveSeedIds = new Set(activeVendors.map((vendor) => vendor.seedId).filter((value): value is string => Boolean(value)))
-    fixedPins.filter((pin) => !liveSeedIds.has(pin.id)).forEach((pin) => {
+    const bounds = mapRef.current.getBounds()
+    fixedPins.filter((pin) =>
+      !liveSeedIds.has(pin.id) && bounds.contains([pin.lat!, pin.lng!])
+    ).forEach((pin) => {
       const status = pin.claimStatus === "PENDING_VERIFICATION"
         ? "Claim request pending verification"
         : pin.claimStatus === "CLAIMED"
           ? "Owner verified"
           : "Unclaimed · eligible owner can request a claim"
       const address = pin.address ? `<p style="font-size:11px;margin:0 0 8px;color:#647168;">${escapeHtml(pin.address)}</p>` : ""
-      const sourceAttribution = pin.source?.startsWith("Overture Maps Places")
-        ? (pin.source?.includes("Foursquare") ? "© Foursquare Labs, Inc.; © Overture Maps Foundation. See StreetSpot’s data-source notice." : "© Overture Maps Foundation; source-specific license details are retained in the listing.")
-        : "© OpenStreetMap contributors."
+      const sourceAttribution = pin.sourceAttribution?.trim() ||
+        (pin.source?.startsWith("Overture Maps Places") ? "© Overture Maps Foundation." : "© OpenStreetMap contributors.")
       const sourceLabel = pin.source ?? "OpenStreetMap"
       const claimLink = pin.claimStatus === "UNCLAIMED"
         ? `<a href="/?view=finder&tab=tools" style="display:block;text-align:center;margin-top:10px;padding:8px 10px;background:#258052;color:#ffffff;text-decoration:none;border-radius:6px;font-size:11px;font-weight:700;">Claim this business</a>`
@@ -345,7 +329,7 @@ export function VendorMap() {
       const marker = L.marker([pin.lat!, pin.lng!], { icon: createClaimableIcon(), zIndexOffset: 50 })
         .addTo(mapRef.current!)
         .bindPopup(
-          `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:190px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,.35);"><p style="font-weight:700;font-size:13px;margin:0 0 5px;color:#17231f;">${escapeHtml(pin.name)}</p>${address}<p style="font-size:11px;margin:0;color:#258052;">${escapeHtml(status)}</p>${claimLink}<p style="font-size:10px;margin:8px 0 0;color:#647168;">Source: ${escapeHtml(sourceLabel)}. ${sourceAttribution} Ownership and current details must be verified.</p></div>`,
+          `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:190px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,.35);"><p style="font-weight:700;font-size:13px;margin:0 0 5px;color:#17231f;">${escapeHtml(pin.name)}</p>${address}<p style="font-size:11px;margin:0;color:#258052;">${escapeHtml(status)}</p>${claimLink}<p style="font-size:10px;margin:8px 0 0;color:#647168;">Source: ${escapeHtml(sourceLabel)}. ${escapeHtml(sourceAttribution)} Ownership and current details must be verified.</p></div>`,
           { className: "streetspot-popup", closeButton: false }
         )
       marker.on("click", () => {
@@ -354,7 +338,7 @@ export function VendorMap() {
       })
       claimableMarkersRef.current.push(marker)
     })
-  }, [fixedPins, activeVendors])
+  }, [fixedPins, activeVendors, viewportVersion])
 
   const gemCount = communitySpots.filter((s) => s.isActive).length
 
