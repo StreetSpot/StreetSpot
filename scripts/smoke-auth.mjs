@@ -28,6 +28,15 @@ const apiUnauth = await fetch(`${base}/api/agents/advertising-search-analyst`, {
 })
 check("Unauthenticated agent API is rejected", apiUnauth.status === 401)
 
+const accountPage = await fetch(`${base}/account`, { redirect: "manual" })
+const accountHtml = await accountPage.text()
+check(
+  "Host-return guidance is present but hidden by default on the account page",
+  accountPage.status === 200 &&
+    accountHtml.includes('id="host-return-guidance"') &&
+    /<[^>]*id="host-return-guidance"[^>]*hidden[^>]*>/i.test(accountHtml),
+)
+
 const authMe = await fetch(`${base}/api/auth/me`, { cache: "no-store" })
 check("Account endpoint rejects missing sessions", authMe.status === 401)
 
