@@ -31,6 +31,7 @@ function saveClaims(items: ClaimableVendor[]) {
 let vendors: ClaimableVendor[] = []
 let listeners: Array<() => void> = []
 let initialized = false
+let refreshInFlight: Promise<void> | null = null
 
 function ensureInit() {
   if (!initialized && typeof window !== "undefined") {
@@ -48,26 +49,35 @@ export const claimStore = {
   getSnapshot(): ClaimableVendor[] { ensureInit(); return vendors },
   async refreshFromServer() {
     ensureInit()
+    if (refreshInFlight) return refreshInFlight
+    refreshInFlight = (async () => {
+      try {
+        const response = await fetch("/api/vendor-candidates", { cache: "no-store" })
+        if (!response.ok) return
+        const payload = await response.json() as { vendors?: ClaimableVendor[] }
+        if (!Array.isArray(payload.vendors)) return
+        const previous = new Map(vendors.map((vendor) => [vendor.id, vendor]))
+        const refreshed = payload.vendors.map((remote) => {
+          const local = previous.get(remote.id)
+          const pending = remote.claimStatus === "PENDING_VERIFICATION"
+          return {
+            ...remote,
+            claimed: remote.claimStatus !== "UNCLAIMED",
+            claimedBy: pending ? local?.claimedBy : undefined,
+            claimedAt: pending ? local?.claimedAt : undefined,
+          }
+        })
+        vendors = refreshed
+        saveClaims(vendors)
+        emitChange()
+      } catch {
+        // Keep the seed list available if the remote catalog is temporarily offline.
+      }
+    })()
     try {
-      const response = await fetch("/api/vendor-candidates", { cache: "no-store" })
-      if (!response.ok) return
-      const payload = await response.json() as { vendors?: ClaimableVendor[] }
-      if (!Array.isArray(payload.vendors)) return
-      const previous = new Map(vendors.map((vendor) => [vendor.id, vendor]))
-      vendors = payload.vendors.map((remote) => {
-        const local = previous.get(remote.id)
-        const pending = remote.claimStatus === "PENDING_VERIFICATION"
-        return {
-          ...remote,
-          claimed: remote.claimStatus !== "UNCLAIMED",
-          claimedBy: pending ? local?.claimedBy : undefined,
-          claimedAt: pending ? local?.claimedAt : undefined,
-        }
-      })
-      saveClaims(vendors)
-      emitChange()
-    } catch {
-      // Keep the seed list available if the remote catalog is temporarily offline.
+      await refreshInFlight
+    } finally {
+      refreshInFlight = null
     }
   },
   claim(id: string, claimedBy: string) {
