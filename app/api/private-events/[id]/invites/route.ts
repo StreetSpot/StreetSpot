@@ -58,8 +58,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (!newEmails.length && !reissueEmails.length) {
       return NextResponse.json({ ok: true, invites: [], message: alreadyAccepted.length ? "Those guests have already accepted their invitations." : "No new invitation links were needed." })
     }
-    if (activeCount + newEmails.length > purchase.guest_limit) {
-      return NextResponse.json({ ok: false, error: `This package allows ${purchase.guest_limit} guests; ${activeCount} are already invited.` }, { status: 400 })
+    const reactivatedCount = reissueEmails.filter(email => existingByEmail.get(email)?.status !== "invited").length
+    const projectedActiveCount = activeCount + newEmails.length + reactivatedCount
+    if (projectedActiveCount > purchase.guest_limit) {
+      return NextResponse.json({ ok: false, error: `This package allows ${purchase.guest_limit} guests; ${activeCount} are already active and ${newEmails.length + reactivatedCount} more would exceed the limit.` }, { status: 400 })
     }
 
     const expiresAt = new Date(Date.parse(event.starts_at) + 86400000).toISOString()

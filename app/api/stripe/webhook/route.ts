@@ -83,21 +83,42 @@ async function recordEventPurchase(stripeEventId: string, session: Record<string
   const sessionId = typeof session.id === "string" ? session.id : null
   const paymentIntentId = objectId(session.payment_intent)
   if (!sessionId) throw new Error("Stripe checkout session id is missing")
-  await supabaseServiceFetch("event_hosting_purchases?on_conflict=event_id", {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({
-      event_id: eventId,
-      user_id: userId,
-      tier,
-      status: "paid",
-      guest_limit: guestLimit,
-      stripe_checkout_session_id: sessionId,
-      stripe_payment_intent_id: paymentIntentId,
-      stripe_event_id: stripeEventId,
-      updated_at: new Date().toISOString(),
-    }),
-  })
+
+  // Never overwrite a paid event purchase with a second checkout session.
+  const existing = await supabaseServiceFetch<Array<{ stripe_checkout_session_id: string | null }>>(
+    `event_hosting_purchases?event_id=eq.${encodeURIComponent(eventId)}&select=stripe_checkout_session_id&limit=1`,
+  )
+  if (existing[0]) {
+    if (existing[0].stripe_checkout_session_id !== sessionId) {
+      console.error("[stripe-webhook] duplicate paid event checkout received", { eventId, stripeEventId })
+    }
+    await sync({ eventId: stripeEventId, action: "ignore" })
+    return
+  }
+
+  const inserted = await supabaseServiceFetch<Array<{ id: string }>>(
+    "event_hosting_purchases?on_conflict=event_id",
+    {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+      body: JSON.stringify({
+        event_id: eventId,
+        user_id: userId,
+        tier,
+        status: "paid",
+        guest_limit: guestLimit,
+        stripe_checkout_session_id: sessionId,
+        stripe_payment_intent_id: paymentIntentId,
+        stripe_event_id: stripeEventId,
+        updated_at: new Date().toISOString(),
+      }),
+    },
+  )
+  if (!inserted?.length) {
+    // Another concurrent webhook won the unique event_id constraint; keep its purchase intact.
+    console.error("[stripe-webhook] event purchase already recorded by a concurrent checkout", { eventId, stripeEventId })
+  }
+  await sync({ eventId: stripeEventId, action: "ignore" })
 }
 
 async function sync(payload: Record<string, unknown>) {

@@ -1,3 +1,4 @@
+import "server-only"
 import { NextRequest } from "next/server"
 
 export type AuthenticatedUser = { id: string; email?: string; role?: string; accessToken: string }
