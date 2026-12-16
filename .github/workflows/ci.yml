@@ -40,6 +40,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Verify migration history and least-privilege grants
         run: pnpm run check:migration-grants
+      - name: Verify active Stripe Payment Link entitlement mappings
+        run: pnpm run check:stripe-links
       - name: Set up Python
         uses: actions/setup-python@v6
         with:

@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "smoke:auth": "node scripts/smoke-auth.mjs",
     "smoke:agents": "node scripts/smoke-agent-discovery.mjs",
-    "check:migration-grants": "node scripts/check-migration-grants.mjs"
+    "check:migration-grants": "node scripts/check-migration-grants.mjs",
+    "check:stripe-links": "node scripts/check-stripe-payment-link-mapping.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "1.2.12",

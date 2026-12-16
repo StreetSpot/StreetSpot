@@ -12,6 +12,16 @@ type StripeEvent = {
 }
 
 const knownPaymentLinks: Record<string, string> = {
+  // Current active StreetSpot live Payment Links (verified against Stripe on 2026-12-16).
+  plink_1UcN3PRqYQhupz6Byforpvbi: "vendor_bronze",
+  plink_1UcN3RRqYQhupz6BWt85aGoG: "vendor_silver",
+  plink_1UcN3TRqYQhupz6BPDSYgas7: "vendor_gold",
+  plink_1UcN3iRqYQhupz6BUV4hYprd: "theme_street_style",
+  plink_1UcN3jRqYQhupz6BMeEBFFxc: "theme_creator",
+  plink_1UcN3lRqYQhupz6BKRG22YO3: "theme_brand_studio",
+  plink_1UcN3nRqYQhupz6BfJvSbjHG: "event_hosting_invite",
+  plink_1UcN3oRqYQhupz6BwfudniB3: "event_hosting_hosted",
+  plink_1UcN3qRqYQhupz6Bbh2bKQM5: "event_hosting_signature",
   plink_1UReP2RqYQhupz6BuQnGOn2V: "vendor_bronze",
   plink_1UReP4RqYQhupz6BwvCYpcdE: "vendor_silver",
   plink_1URePARqYQhupz6BmO5D5JfN: "vendor_gold",

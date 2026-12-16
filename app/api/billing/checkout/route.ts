@@ -13,7 +13,6 @@ const paymentLinks: Record<string, { url: string; audience: "vendor" | "theme" |
   event_invite: { url: "https://buy.stripe.com/3cIdRb63EalG1Raf281VK0k", audience: "host" },
   event_hosted: { url: "https://buy.stripe.com/fZu6oJajUctO3ZiaLS1VK0l", audience: "host" },
   event_signature: { url: "https://buy.stripe.com/8x200l3Vw51m1Ra8DK1VK0m", audience: "host" },
-  lifetime: { url: "https://buy.stripe.com/eVqbJ3dw63Xi53m9HO1VK0g", audience: "vendor" },
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
