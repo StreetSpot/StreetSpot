@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { checkBotId } from "botid/server"
 import { errorResponse, requireUser, supabaseFetch } from "@/lib/supabase-admin"
 export const dynamic = "force-dynamic"
 const eventTypes = new Set(["Wedding","Graduation","Birthday","Baby Shower","Anniversary","Family Gathering","Private Party","Other"])
@@ -14,6 +15,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const { isBot } = await checkBotId()
+  if (isBot) return NextResponse.json({ ok: false, error: "Automated event creation was blocked. Refresh the page and try again." }, { status: 403, headers: { "Cache-Control": "no-store" } })
   try {
     const user = await requireUser(request)
     const body = await request.json().catch(()=>null) as Record<string,unknown>|null
