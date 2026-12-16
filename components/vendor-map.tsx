@@ -64,8 +64,8 @@ function createVendorIcon(vendor: Vendor) {
   const size = isPremium ? 42 : 36
   const pinColor = closing ? "#f06435" : "#f06435"
   const countdownColor = closing ? "#f06435" : "#258052"
-  const countdownBg = closing ? "rgba(255,230,0,0.18)" : "rgba(40,94,232,0.12)"
-  const countdownBorder = closing ? "rgba(255,230,0,0.4)" : "rgba(40,94,232,0.3)"
+  const countdownBg = closing ? "rgba(255,230,0,0.18)" : "rgba(37,128,82,0.12)"
+  const countdownBorder = closing ? "rgba(255,230,0,0.4)" : "rgba(37,128,82,0.3)"
   let pinAnimation = ""
   if (isPremium) pinAnimation = "animation: pin-pulse-gold 2s ease-in-out infinite;"
   else if (closing) pinAnimation = "animation: pin-pulse-orange 1.8s ease-in-out infinite;"
@@ -147,7 +147,7 @@ function VendorListItem({
             <p className="truncate text-sm font-semibold text-foreground">{vendor.name}</p>
             {vendor.isPremium && (
               <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-500 ring-1 ring-amber-500/20">
-                <Crown className="h-2.5 w-2.5" />Gold
+                <Crown className="h-2.5 w-2.5" />Premier
               </span>
             )}
           </div>
@@ -252,9 +252,9 @@ export function VendorMap() {
       const icon = createVendorIcon(vendor)
       const closing = isClosingSoon(vendor.closingTime)
       const countdownColor = closing ? "#f06435" : "#258052"
-      const countdownBg = closing ? "rgba(255,230,0,0.1)" : "rgba(40,94,232,0.08)"
+      const countdownBg = closing ? "rgba(255,230,0,0.1)" : "rgba(37,128,82,0.08)"
       const premiumLabel = vendor.isPremium
-        ? `<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(240,100,53,0.12);border:1px solid rgba(240,100,53,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#f06435;margin-bottom:6px;">Gold Vendor</div>`
+        ? `<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(240,100,53,0.12);border:1px solid rgba(240,100,53,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#f06435;margin-bottom:6px;">Premier Vendor</div>`
         : ""
       const marker = L.marker([vendor.lat, vendor.lng], {
         icon,
@@ -262,7 +262,7 @@ export function VendorMap() {
       })
         .addTo(mapRef.current!)
         .bindPopup(
-          `<div style="background:#ffffff;color:#17231f;padding:14px 16px;border-radius:10px;min-width:210px;font-family:system-ui,sans-serif;border:1px solid ${vendor.isPremium ? "rgba(214,163,77,0.3)" : "rgba(131,88,201,0.22)"};">${premiumLabel}<p style="font-weight:700;font-size:14px;margin:0 0 4px;color:#fff;">${escapeHtml(vendor.name)}</p><p style="font-size:12px;margin:0 0 10px;color:#647168;">${escapeHtml(vendor.description)}</p><div style="display:flex;justify-content:space-between;background:${countdownBg};border-radius:6px;padding:6px 10px;"><span style="font-size:11px;color:#647168;">Closes ${escapeHtml(vendor.closingTime)}</span><span style="font-size:11px;font-weight:700;color:${countdownColor};">${escapeHtml(formatCountdown(vendor.closingTime))}</span></div></div>`,
+          `<div style="background:#ffffff;color:#17231f;padding:14px 16px;border-radius:10px;min-width:210px;font-family:system-ui,sans-serif;border:1px solid ${vendor.isPremium ? "rgba(214,163,77,0.3)" : "rgba(37,128,82,0.22)"};">${premiumLabel}<p style="font-weight:700;font-size:14px;margin:0 0 4px;color:#17231f;">${escapeHtml(vendor.name)}</p><p style="font-size:12px;margin:0 0 10px;color:#647168;">${escapeHtml(vendor.description)}</p><div style="display:flex;justify-content:space-between;background:${countdownBg};border-radius:6px;padding:6px 10px;"><span style="font-size:11px;color:#647168;">Closes ${escapeHtml(vendor.closingTime)}</span><span style="font-size:11px;font-weight:700;color:${countdownColor};">${escapeHtml(formatCountdown(vendor.closingTime))}</span></div></div>`,
           { className: "streetspot-popup", closeButton: false }
         )
       marker.on("click", () => {
@@ -294,7 +294,7 @@ export function VendorMap() {
         })
           .addTo(mapRef.current!)
           .bindPopup(
-            `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:180px;font-family:system-ui,sans-serif;border:1px solid rgba(131,88,201,0.22);"><p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#fff;">${escapeHtml(spot.name)}</p><p style="font-size:11px;margin:0 0 6px;color:#f06435;">${escapeHtml(label)}</p><p style="font-size:11px;margin:0;color:#647168;">${escapeHtml(status)}</p>${spot.description ? `<p style="font-size:11px;margin:8px 0 0;color:#647168;">${escapeHtml(spot.description)}</p>` : ""}</div>`,
+            `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:180px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,0.22);"><p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#fff;">${escapeHtml(spot.name)}</p><p style="font-size:11px;margin:0 0 6px;color:#f06435;">${escapeHtml(label)}</p><p style="font-size:11px;margin:0;color:#647168;">${escapeHtml(status)}</p>${spot.description ? `<p style="font-size:11px;margin:8px 0 0;color:#647168;">${escapeHtml(spot.description)}</p>` : ""}</div>`,
             { className: "streetspot-popup", closeButton: false }
           )
         marker.on("click", () => {
@@ -355,7 +355,7 @@ export function VendorMap() {
           {premiumVendors.length > 0 && (
             <span className="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-500 ring-1 ring-amber-500/20">
               <Crown className="h-2.5 w-2.5" />
-              {premiumVendors.length} Gold
+              {premiumVendors.length} Featured
             </span>
           )}
         </div>
@@ -479,7 +479,7 @@ export function VendorMap() {
                     <p className="text-sm font-semibold text-foreground">{selectedVendor.name}</p>
                     {selectedVendor.isPremium && (
                       <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-500 ring-1 ring-amber-500/20">
-                        Gold
+                        Premier
                       </span>
                     )}
                   </div>

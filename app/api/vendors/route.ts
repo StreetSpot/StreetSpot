@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server"
 import { errorResponse, requireUser, supabaseFetch, supabaseServiceFetch } from "@/lib/supabase-admin"
 import { sourceAttributionFromDescription } from "@/lib/source-attribution"
+import { normalizeSupabaseRelation } from "@/lib/normalize-supabase-relation"
 
 export const dynamic = "force-dynamic"
 
@@ -18,11 +19,11 @@ interface VendorRow {
   is_premium: boolean
   closing_time: string
   created_at: string
-  vendor_locations: Array<{ latitude: number; longitude: number; is_live: boolean }>
+  vendor_locations: Array<{ latitude: number; longitude: number; is_live: boolean }> | { latitude: number; longitude: number; is_live: boolean } | null
 }
 
 function toPublicVendor(vendor: VendorRow) {
-  const locations = Array.isArray(vendor.vendor_locations) ? vendor.vendor_locations : []
+  const locations = normalizeSupabaseRelation(vendor.vendor_locations)
   const location = locations.find((item) => item.is_live)
   const createdAt = Date.parse(vendor.created_at)
   if (!location || !isValidCoordinate(location.latitude, location.longitude) || !isValidClosingTime(vendor.closing_time) || !Number.isFinite(createdAt)) return null

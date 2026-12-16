@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import { errorResponse, requireUser, supabaseFetch } from "@/lib/supabase-admin"
+import { normalizeSupabaseRelation } from "@/lib/normalize-supabase-relation"
 
 export const dynamic = "force-dynamic"
 
@@ -12,7 +13,7 @@ type VendorRow = {
   seed_id: string | null
   closing_time: string
   created_at: string
-  vendor_locations: Array<{ latitude: number; longitude: number; is_live: boolean }>
+  vendor_locations: Array<{ latitude: number; longitude: number; is_live: boolean }> | { latitude: number; longitude: number; is_live: boolean } | null
 }
 
 export async function GET(request: NextRequest) {
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
       user.accessToken,
     )
     const vendors = rows.map((row) => {
-      const location = Array.isArray(row.vendor_locations) ? row.vendor_locations[0] : undefined
+      const location = normalizeSupabaseRelation(row.vendor_locations)[0]
       const lat = location?.latitude
       const lng = location?.longitude
       return {
