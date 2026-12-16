@@ -1,6 +1,6 @@
 import unittest
 
-from import_overture_places import license_summary, make_candidate, normalize_source_metadata
+from import_overture_places import attribution_notice_for_sources, license_summary, make_candidate, normalize_source_metadata
 
 
 class OvertureImporterTests(unittest.TestCase):
@@ -26,6 +26,7 @@ class OvertureImporterTests(unittest.TestCase):
         self.assertEqual(vendor["seed_id"], "seed-overture-12345678-1234-4234-8234-123456789abc")
         self.assertFalse(vendor["is_live"])
         self.assertFalse(vendor["is_premium"])
+        self.assertIn("Unclaimed candidate", vendor["description"])
         self.assertIn("CDLA-Permissive-2.0", vendor["description"])
         self.assertIn("owner verification required before publishing", vendor["description"])
         self.assertEqual(location["latitude"], 34.1)
@@ -34,6 +35,17 @@ class OvertureImporterTests(unittest.TestCase):
         self.assertEqual(provenance["source_release"], "2026-11-18.0")
         self.assertIn("CDLA-Permissive-2.0", provenance["source_license"])
         self.assertEqual(provenance["source_metadata"][0]["provider"], "meta")
+
+    def test_provider_specific_attribution_includes_foursquare_notice(self):
+        notice = attribution_notice_for_sources([
+            {"provider": "Foursquare", "resource": "places", "version": "2026-03-18", "license": "Apache-2.0"},
+            {"provider": "Meta", "resource": "places", "version": "2026-11-18", "license": "CDLA-Permissive-2.0"},
+        ])
+        self.assertIn("© Overture Maps Foundation.", notice)
+        self.assertIn("Copyright 2024 Foursquare Labs, Inc.", notice)
+        self.assertIn("Apache 2.0", notice)
+        self.assertIn("https://opensource.foursquare.com/places-notice-txt/", notice)
+        self.assertIn("Source: Meta/places@2026-11-18; license: CDLA-Permissive-2.0.", notice)
 
     def test_source_metadata_normalizes_json_and_is_stable(self):
         raw = '[{"dataset":"meta","license":"CDLA-Permissive-2.0"}]'

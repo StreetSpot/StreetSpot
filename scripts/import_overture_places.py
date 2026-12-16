@@ -28,7 +28,12 @@ BUSINESS_TAXONOMY = (
     "lodging",
     "arts_and_entertainment",
 )
-ATTRIBUTION = "© Overture Maps Foundation. Source-specific license details are retained per record."
+OVERTURE_ATTRIBUTION = "© Overture Maps Foundation."
+FOURSQUARE_ATTRIBUTION = (
+    "Data from Foursquare. Copyright 2024 Foursquare Labs, Inc. All rights reserved. "
+    "Available under Apache 2.0. Foursquare data was transformed to the Overture schema. "
+    "Changed: 2026-03-18. NOTICE.txt: https://opensource.foursquare.com/places-notice-txt/."
+)
 
 
 def resolve_release(requested: str) -> str:
@@ -147,6 +152,23 @@ def normalize_source_metadata(sources: Any) -> list[dict[str, str]]:
     return sorted(normalized, key=lambda item: (item["provider"], item["resource"], item["version"], item["license"]))
 
 
+def attribution_notice_for_sources(sources: list[dict[str, str]]) -> str:
+    notices = [OVERTURE_ATTRIBUTION]
+    for source in sources:
+        provider = source.get("provider", "unknown").strip()
+        resource = source.get("resource", "").strip()
+        version = source.get("version", "").strip()
+        license_name = source.get("license", "not_provided").strip()
+        if "foursquare" in provider.lower():
+            notice = FOURSQUARE_ATTRIBUTION
+        else:
+            label = provider + (f"/{resource}" if resource else "") + (f"@{version}" if version else "")
+            notice = f"Source: {label}; license: {license_name}."
+        if notice not in notices:
+            notices.append(notice)
+    return " ".join(notices)
+
+
 def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     (
         source_id, name, basic_category, primary_category, confidence,
@@ -160,14 +182,15 @@ def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], 
     source_resources = sorted({item["resource"] for item in source_metadata if item["resource"]})
     source_versions = sorted({item["version"] for item in source_metadata if item["version"]})
     source_licenses = sorted({item["license"] for item in source_metadata})
+    attribution_notice = attribution_notice_for_sources(source_metadata)
     description = " | ".join((
-        "Unclaimed Overture Places candidate",
+        "Unclaimed candidate — Overture Maps Places source record",
         f"release={release}",
         f"category={category}",
         f"confidence={float(confidence):.4f}",
         f"address={address}",
         license_summary(source_metadata),
-        ATTRIBUTION,
+        attribution_notice,
         "Status=unclaimed; not live; owner verification required before publishing",
     ))
     seed_id = f"seed-overture-{source_id}"
@@ -194,7 +217,7 @@ def make_candidate(row: tuple[Any, ...], release: str) -> tuple[dict[str, Any], 
         "source_license": ", ".join(source_licenses) or "not_provided",
         "source_confidence": float(confidence),
         "source_metadata": source_metadata,
-        "attribution_notice": ATTRIBUTION,
+        "attribution_notice": attribution_notice,
     }
     return vendor, location, provenance
 

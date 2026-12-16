@@ -3,6 +3,8 @@ import { useEffect, useSyncExternalStore } from "react"
 export interface Vendor {
   id: string
   seedId?: string
+  source?: string
+  sourceAttribution?: string
   name: string
   description: string
   lat: number

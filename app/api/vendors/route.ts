@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
-import { errorResponse, requireUser, supabaseFetch } from "@/lib/supabase-admin"
+import { errorResponse, requireUser, supabaseFetch, supabaseServiceFetch } from "@/lib/supabase-admin"
+import { sourceAttributionFromDescription } from "@/lib/source-attribution"
 
 export const dynamic = "force-dynamic"
 
@@ -10,6 +11,7 @@ const isValidClosingTime = (value: string) => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test
 
 interface VendorRow {
   id: string
+  seed_id: string | null
   name: string
   description: string | null
   is_live: boolean
@@ -34,6 +36,12 @@ function toPublicVendor(vendor: VendorRow) {
     isLive: true,
     isPremium: vendor.is_premium === true,
     createdAt,
+    ...(vendor.seed_id?.startsWith("seed-overture-")
+      ? { seedId: vendor.seed_id, source: "Overture Maps Places" }
+      : {}),
+    ...(sourceAttributionFromDescription(vendor.description)
+      ? { sourceAttribution: sourceAttributionFromDescription(vendor.description) }
+      : {}),
   }
 }
 
@@ -45,6 +53,29 @@ export async function GET() {
     const vendors = rows.filter((vendor) => vendor.is_live)
       .map(toPublicVendor)
       .filter((vendor): vendor is NonNullable<typeof vendor> => vendor !== null)
+
+    const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
+    if (hasServiceKey && vendors.length > 0) {
+      try {
+        const attributionRows = await supabaseServiceFetch<Array<{
+          vendor_id: string
+          attribution_notice: string
+        }>>(
+          "rpc/get_vendor_source_attributions",
+          {
+            method: "POST",
+            body: JSON.stringify({ p_vendor_ids: vendors.map(vendor => vendor.id) }),
+          },
+        )
+        const byVendorId = new Map(attributionRows.map(row => [row.vendor_id, row.attribution_notice]))
+        for (const vendor of vendors) {
+          const notice = byVendorId.get(vendor.id)?.trim()
+          if (notice) vendor.sourceAttribution = notice
+        }
+      } catch {
+        // The attribution RPC is pending migration; keep description metadata as a fallback.
+      }
+    }
     return Response.json({ vendors }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     return errorResponse(error)
