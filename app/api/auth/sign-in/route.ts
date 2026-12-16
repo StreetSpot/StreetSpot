@@ -33,6 +33,12 @@ export async function POST(request: NextRequest) {
           : ""
 
 
+      if (code === "email_not_confirmed") {
+        return NextResponse.json({
+          ok: false,
+          error: "Your email address has not been verified yet. Open the StreetSpot confirmation email and select its verification link, then return here to sign in. Check your spam or junk folder if you cannot find it.",
+        }, { status: 403, headers: { "Cache-Control": "no-store" } })
+      }
 
       if (upstream.status === 429 || code === "over_request_rate_limit" || code === "too_many_requests") {
         return NextResponse.json({
