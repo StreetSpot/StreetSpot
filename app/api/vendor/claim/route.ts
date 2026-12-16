@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server"
+import { checkBotId } from "botid/server"
 import { errorResponse, requireUser, supabaseFetch } from "@/lib/supabase-admin"
 
 const id = (value: string) => encodeURIComponent(value)
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic"
 type SeedClaimStatus = "CLAIMED" | "PENDING_VERIFICATION" | "UNCLAIMED"
 
 export async function POST(request: NextRequest) {
+  const { isBot } = await checkBotId()
+  if (isBot) return Response.json({ ok: false, code: "BOT_BLOCKED", error: "Automated claim submission was blocked. Refresh the page and try again." }, { status: 403, headers: { "Cache-Control": "no-store" } })
   try {
     const user = await requireUser(request)
     let body: Record<string, unknown>

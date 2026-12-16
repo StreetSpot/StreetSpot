@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
+import { checkBotId } from "botid/server"
 import { getSupabaseConfig } from "@/lib/supabase-admin"
 import { setSessionCookies, publicUser, type SupabaseSession } from "@/lib/supabase-auth"
 
 export const dynamic = "force-dynamic"
 
 export async function POST(request: NextRequest) {
+  const { isBot } = await checkBotId()
+  if (isBot) return NextResponse.json({ ok: false, error: "Automated sign-up was blocked. If you are using a normal browser, refresh the page and try again." }, { status: 403, headers: { "Cache-Control": "no-store" } })
   const body = await request.json().catch(() => null) as { email?: unknown; password?: unknown; next?: unknown } | null
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : ""
   const password = typeof body?.password === "string" ? body.password : ""
