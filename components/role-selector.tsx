@@ -4,6 +4,7 @@ import {
   Store, Search, ArrowRight, MapPin, Truck, CalendarDays, Gem,
   MessageCircle, Star, Navigation, Sparkles, ShieldCheck, Download,
 } from "lucide-react"
+import Link from "next/link"
 
 interface RoleSelectorProps {
   onSelect: (role: "founder" | "finder") => void
@@ -42,12 +43,12 @@ export function RoleSelector({ onSelect }: RoleSelectorProps) {
               >
                 <Search className="h-4 w-4" /> Explore the live map <ArrowRight className="h-4 w-4" />
               </button>
-              <button
-                onClick={() => onSelect("founder")}
+              <Link
+                href="/vendors"
                 className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-2xl border border-[#d9ddd7] bg-white px-6 py-4 text-sm font-extrabold text-[#17231f] shadow-sm transition hover:border-[#17231f] hover:bg-[#f6f8f4]"
               >
                 <Store className="h-4 w-4" /> Get your business seen
-              </button>
+              </Link>
             </div>
 
             <div className="mt-4">
@@ -151,7 +152,7 @@ export function RoleSelector({ onSelect }: RoleSelectorProps) {
           </div>
           <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl bg-[#17231f] px-6 py-6 text-center sm:flex-row sm:text-left">
             <div><p className="text-lg font-black text-white">Run a local business?</p><p className="mt-1 text-sm text-[#c7d2ca]">Help nearby customers find you when and where you&apos;re open.</p></div>
-            <button onClick={() => onSelect("founder")} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f06435] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#db4f24]"><Store className="h-4 w-4" /> Put my business on the map <ArrowRight className="h-4 w-4" /></button>
+            <Link href="/vendors" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f06435] px-5 py-3 text-sm font-extrabold text-white transition hover:bg-[#db4f24]"><Store className="h-4 w-4" /> Put my business on the map <ArrowRight className="h-4 w-4" /></Link>
           </div>
         </div>
       </section>

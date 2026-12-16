@@ -158,6 +158,7 @@ function HomeContent() {
           <MapPin className="h-3 w-3" />
           Choose a location to discover nearby spots
         </span>
+              <a href="/vendors" className="transition-colors hover:text-foreground">Vendor plans</a>
               <a href="/themes" className="transition-colors hover:text-foreground">Theme Studio</a>
               <a href="/account" className="transition-colors hover:text-foreground">Sign in / Create account</a>
 
