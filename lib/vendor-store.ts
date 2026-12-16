@@ -1,7 +1,10 @@
-import { useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 
 export interface Vendor {
   id: string
+  seedId?: string
+  source?: string
+  sourceAttribution?: string
   name: string
   description: string
   lat: number
@@ -9,6 +12,7 @@ export interface Vendor {
   closingTime: string // HH:mm format
   isLive: boolean
   isPremium: boolean
+  isClaimedCandidate?: boolean
   createdAt: number
 }
 
@@ -20,48 +24,47 @@ export function getMinutesRemaining(closingTime: string): number {
   return Math.max(0, Math.floor((closing.getTime() - now.getTime()) / 60000))
 }
 
-let vendors: Vendor[] = [
-  {
-    id: "demo-1",
-    name: "Taco Royale",
-    description: "Authentic street tacos & burritos. Fresh salsas daily.",
-    lat: 40.7128,
-    lng: -74.006,
-    closingTime: "23:00",
-    isLive: true,
-    isPremium: true,
-    createdAt: Date.now() - 3600000,
-  },
-  {
-    id: "demo-2",
-    name: "Boba Bliss",
-    description: "Premium bubble tea & fruit smoothies.",
-    lat: 40.7148,
-    lng: -74.002,
-    closingTime: "22:00",
-    isLive: true,
-    isPremium: false,
-    createdAt: Date.now() - 7200000,
-  },
-  {
-    id: "demo-3",
-    name: "Seoul Grill",
-    description: "Korean BBQ skewers & kimchi fries.",
-    lat: 40.711,
-    lng: -74.009,
-    closingTime: "21:30",
-    isLive: true,
-    isPremium: false,
-    createdAt: Date.now() - 1800000,
-  },
-]
-
+// The map reads durable vendor records from the production API. Local writes mirror successful authenticated publishing actions.
+let vendors: Vendor[] = []
 let listeners: Array<() => void> = []
+let ownedVendorIds = new Set<string>()
+let loadStarted = false
+let vendorLoadStatus: "loading" | "ready" | "unavailable" = "loading"
 
 function emitChange() {
-  for (const listener of listeners) {
-    listener()
+  for (const listener of listeners) listener()
+}
+
+async function loadVendors() {
+  try {
+    const response = await fetch("/api/vendors", { cache: "no-store" })
+    if (!response.ok) {
+      vendorLoadStatus = "unavailable"
+      emitChange()
+      return
+    }
+    const payload = (await response.json()) as { vendors?: Vendor[] }
+    if (!Array.isArray(payload.vendors)) {
+      vendorLoadStatus = "unavailable"
+      emitChange()
+      return
+    }
+    const publicVendors = payload.vendors
+    const retainedOwned = vendors.filter((vendor) => ownedVendorIds.has(vendor.id) && !publicVendors.some((item) => item.id === vendor.id))
+    vendors = [...publicVendors, ...retainedOwned]
+    vendorLoadStatus = "ready"
+    emitChange()
+  } catch {
+    // Keep the map usable while making the unavailable backend visible in the UI.
+    vendorLoadStatus = "unavailable"
+    emitChange()
   }
+}
+
+function startVendorLoading() {
+  if (loadStarted || typeof window === "undefined") return
+  loadStarted = true
+  void loadVendors()
 }
 
 export const vendorStore = {
@@ -74,8 +77,19 @@ export const vendorStore = {
   getSnapshot(): Vendor[] {
     return vendors
   },
+  getLoadStatus(): "loading" | "ready" | "unavailable" {
+    return vendorLoadStatus
+  },
   addVendor(vendor: Vendor) {
-    vendors = [...vendors, vendor]
+    vendors = [...vendors.filter((current) => current.id !== vendor.id), vendor]
+    emitChange()
+  },
+  upsertVendor(vendor: Vendor) {
+    ownedVendorIds = new Set([...ownedVendorIds, vendor.id])
+    const exists = vendors.some((current) => current.id === vendor.id)
+    vendors = exists
+      ? vendors.map((current) => current.id === vendor.id ? { ...current, ...vendor } : current)
+      : [...vendors, vendor]
     emitChange()
   },
   updateVendor(id: string, updates: Partial<Vendor>) {
@@ -87,31 +101,33 @@ export const vendorStore = {
     emitChange()
   },
   getActiveVendors(): Vendor[] {
-    const now = new Date()
-    return vendors.filter((v) => {
-      if (!v.isLive) return false
-      const [hours, minutes] = v.closingTime.split(":").map(Number)
-      const closingDate = new Date()
-      closingDate.setHours(hours, minutes, 0, 0)
-      // If closing time is earlier than current time and more than 1 hour in the past
-      // assume it was for today and has passed
-      return now < closingDate
-    })
+    return vendors.filter((v) => v.isLive && getMinutesRemaining(v.closingTime) > 0)
   },
 }
 
 export function useVendors() {
-  return useSyncExternalStore(vendorStore.subscribe, vendorStore.getSnapshot, vendorStore.getSnapshot)
+  const snapshot = useSyncExternalStore(vendorStore.subscribe, vendorStore.getSnapshot, vendorStore.getSnapshot)
+  useEffect(() => {
+    startVendorLoading()
+    const interval = window.setInterval(() => void loadVendors(), 30000)
+    return () => window.clearInterval(interval)
+  }, [])
+  return snapshot
+}
+
+export function useVendorLoadStatus() {
+  const status = useSyncExternalStore(
+    vendorStore.subscribe,
+    vendorStore.getLoadStatus,
+    () => "loading" as const
+  )
+  useEffect(() => {
+    startVendorLoading()
+  }, [])
+  return status
 }
 
 export function useActiveVendors() {
   const allVendors = useVendors()
-  const now = new Date()
-  return allVendors.filter((v) => {
-    if (!v.isLive) return false
-    const [hours, minutes] = v.closingTime.split(":").map(Number)
-    const closingDate = new Date()
-    closingDate.setHours(hours, minutes, 0, 0)
-    return now < closingDate
-  })
+  return allVendors.filter((v) => v.isLive && getMinutesRemaining(v.closingTime) > 0)
 }

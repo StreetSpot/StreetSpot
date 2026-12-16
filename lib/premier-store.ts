@@ -20,10 +20,9 @@ export const PREMIER_TIERS = [
   {
     id: "bronze" as const,
     name: "Bronze",
-    price: "$9.99",
+    price: "$4.99",
     period: "/mo",
-    trial: "7-day free trial",
-    stripeUrl: "https://buy.stripe.com/3cI5kF2Rs1PadzS4nu1VK01",
+    stripeUrl: "https://buy.stripe.com/5kQaEZbnY65qgM4cU01VK0d",
     features: [
       "Bronze badge on pin",
       "Priority listing boost",
@@ -36,10 +35,9 @@ export const PREMIER_TIERS = [
   {
     id: "silver" as const,
     name: "Silver",
-    price: "$24.99",
+    price: "$14.99",
     period: "/mo",
-    trial: "7-day free trial",
-    stripeUrl: "https://buy.stripe.com/14A5kF1NobpK9jCcU01VK02",
+    stripeUrl: "https://buy.stripe.com/aFa5kF0JkgK4cvO1VK0e",
     features: [
       "Silver badge + glow",
       "Higher map placement",
@@ -53,10 +51,9 @@ export const PREMIER_TIERS = [
   {
     id: "gold" as const,
     name: "Gold",
-    price: "$49.99",
+    price: "$29.99",
     period: "/mo",
-    trial: "7-day free trial",
-    stripeUrl: "https://buy.stripe.com/6oU3cxbnY0L61Ra2fm1VK03",
+    stripeUrl: "https://buy.stripe.com/6oU7sNdw6ctO2Ve1bi1VK0f",
     features: [
       "Pulsing gold pin",
       "Top-of-map placement",
@@ -71,17 +68,14 @@ export const PREMIER_TIERS = [
 ]
 
 function loadState(): PremierState {
-  if (typeof window === "undefined") return { tier: "none", activatedAt: null }
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
-  } catch {}
+  // A browser-stored tier is not proof of a paid Stripe subscription.
+  // Clear legacy local activation and remain inactive until server verification exists.
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {}
+  }
   return { tier: "none", activatedAt: null }
-}
-
-function saveState(state: PremierState) {
-  if (typeof window === "undefined") return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
 
 let state: PremierState = { tier: "none", activatedAt: null }
@@ -112,11 +106,15 @@ export const premierStore = {
   },
   setTier(tier: PremierTier) {
     ensureInit()
-    state = {
-      tier,
-      activatedAt: tier === "none" ? null : Date.now(),
+    // Paid tiers must only be granted by a server-verified subscription.
+    // Until that integration exists, this client store can only deactivate.
+    if (tier !== "none") return
+    state = { tier: "none", activatedAt: null }
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem(STORAGE_KEY)
+      } catch {}
     }
-    saveState(state)
     emitChange()
   },
   isAtLeast(tier: PremierTier) {

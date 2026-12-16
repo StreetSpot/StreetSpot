@@ -41,7 +41,7 @@ export function PremiumUpgradeModal({
 
         <div className="space-y-4 p-5">
           <p className="text-sm text-muted-foreground">
-            Choose a plan. All plans include a 7-day free trial. Cancel anytime.
+            Subscriptions activate only after StreetSpot verifies payment with Stripe. To avoid duplicate subscription charges, current subscribers must contact support to change or cancel a plan. Keep your receipt and <a className="text-primary underline" href="mailto:support@streetspotapp.com?subject=StreetSpot%20payment%20receipt">contact support</a> after checkout.
           </p>
 
           {PREMIER_TIERS.map((tier) => {
@@ -66,9 +66,6 @@ export function PremiumUpgradeModal({
                       <h3 className="text-sm font-semibold text-foreground">
                         {tier.name}
                       </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {tier.trial}
-                      </p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -87,7 +84,7 @@ export function PremiumUpgradeModal({
                       key={f}
                       className="flex items-center gap-2 text-xs text-foreground/80"
                     >
-                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#f06435]" />
                       {f}
                     </li>
                   ))}
@@ -97,15 +94,19 @@ export function PremiumUpgradeModal({
                   <div className="flex h-10 items-center justify-center rounded-lg bg-primary/10 text-sm font-medium text-primary">
                     Current Plan
                   </div>
+                ) : currentTier !== "none" ? (
+                  <a href="mailto:support@streetspotapp.com?subject=StreetSpot%20subscription%20change" className="flex h-10 w-full items-center justify-center rounded-lg border border-border text-sm font-semibold text-foreground">
+                    Contact support to change plan
+                  </a>
                 ) : (
                   <a
-                    href={tier.stripeUrl}
+                    href={`/api/billing/checkout?plan=${tier.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r ${tier.color} text-sm font-semibold text-white shadow transition hover:brightness-110`}
                   >
                     <Zap className="h-4 w-4" />
-                    Start 7-Day Free Trial
+                    Continue to Stripe
                     <ExternalLink className="h-3.5 w-3.5 opacity-70" />
                   </a>
                 )}

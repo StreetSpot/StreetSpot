@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import {
   useActiveVendors,
+  useVendorLoadStatus,
   getMinutesRemaining,
   type Vendor,
 } from "@/lib/vendor-store"
@@ -23,7 +24,8 @@ import {
 } from "@/lib/community-store"
 import { ConsentMessagePanel } from "@/components/messaging/consent-message-panel"
 import { LocateControl } from "@/components/map/locate-control"
-import { DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, getUserPosition } from "@/lib/geo"
+import { hasValidCoordinates } from "@/lib/geo"
+import { useClaimableVendors } from "@/lib/claim-store"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 
@@ -49,26 +51,32 @@ function isClosingSoon(closingTime: string): boolean {
   return getMinutesRemaining(closingTime) <= 30
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]!)
+}
+
 function createVendorIcon(vendor: Vendor) {
   const closing = isClosingSoon(vendor.closingTime)
   const isPremium = vendor.isPremium
   const countdownLabel = formatCountdownShort(vendor.closingTime)
   const size = isPremium ? 42 : 36
-  const pinColor = closing ? "#f97316" : "#38bdf8"
-  const countdownColor = closing ? "#f97316" : "#38bdf8"
-  const countdownBg = closing ? "rgba(249,115,22,0.18)" : "rgba(56,189,248,0.14)"
-  const countdownBorder = closing ? "rgba(249,115,22,0.4)" : "rgba(56,189,248,0.3)"
+  const pinColor = closing ? "#f06435" : "#f06435"
+  const countdownColor = closing ? "#f06435" : "#258052"
+  const countdownBg = closing ? "rgba(255,230,0,0.18)" : "rgba(40,94,232,0.12)"
+  const countdownBorder = closing ? "rgba(255,230,0,0.4)" : "rgba(40,94,232,0.3)"
   let pinAnimation = ""
   if (isPremium) pinAnimation = "animation: pin-pulse-gold 2s ease-in-out infinite;"
   else if (closing) pinAnimation = "animation: pin-pulse-orange 1.8s ease-in-out infinite;"
   const countdownAnim =
     closing && !isPremium ? "animation: countdown-urgent 1.2s ease-in-out infinite;" : ""
   const premiumBadge = isPremium
-    ? `<div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;background:linear-gradient(135deg,#fbbf24,#f59e0b);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #0d1117;z-index:2;"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="#0d1117" stroke="none"><path d="M2 4l3 12h14l3-12-5 4-5-6-5 6z"/><path d="M5 16v4h14v-4"/></svg></div>`
+    ? `<div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;background:linear-gradient(135deg,#f06435,#f06435);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #17231f;z-index:2;"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="#17231f" stroke="none"><path d="M2 4l3 12h14l3-12-5 4-5-6-5 6z"/><path d="M5 16v4h14v-4"/></svg></div>`
     : ""
-  const borderStyle = isPremium ? `border:3px solid #fbbf24;` : `border:3px solid #0d1117;`
+  const borderStyle = isPremium ? `border:3px solid #f06435;box-shadow:0 0 18px rgba(240,100,53,.28),0 0 34px rgba(240,100,53,.3);` : `border:3px solid #17231f;box-shadow:0 0 15px ${pinColor}99,0 0 28px rgba(37,128,82,.2);`
   return L.divIcon({
-    html: `<div style="position:relative;width:${size}px;height:${size}px;"><div style="width:${size}px;height:${size}px;background:${isPremium ? "linear-gradient(135deg,#fbbf24,#f59e0b)" : pinColor};${borderStyle}border-radius:50%;display:flex;align-items:center;justify-content:center;${pinAnimation}"><svg xmlns="http://www.w3.org/2000/svg" width="${isPremium ? 17 : 15}" height="${isPremium ? 17 : 15}" viewBox="0 0 24 24" fill="none" stroke="#0d1117" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>${premiumBadge}<div style="position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:${countdownBg};border:1px solid ${countdownBorder};border-radius:4px;padding:1px 6px;white-space:nowrap;font-size:10px;font-weight:700;color:${countdownColor};font-family:monospace;${countdownAnim}">${countdownLabel}</div></div>`,
+    html: `<div style="position:relative;width:${size}px;height:${size}px;"><div style="width:${size}px;height:${size}px;background:${isPremium ? "linear-gradient(135deg,#f06435,#f06435)" : pinColor};${borderStyle}border-radius:50%;display:flex;align-items:center;justify-content:center;${pinAnimation}"><svg xmlns="http://www.w3.org/2000/svg" width="${isPremium ? 17 : 15}" height="${isPremium ? 17 : 15}" viewBox="0 0 24 24" fill="none" stroke="#17231f" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>${premiumBadge}<div style="position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:${countdownBg};border:1px solid ${countdownBorder};border-radius:4px;padding:1px 6px;white-space:nowrap;font-size:10px;font-weight:700;color:${countdownColor};font-family:monospace;${countdownAnim}">${countdownLabel}</div></div>`,
     className: "",
     iconSize: [size, size + 22],
     iconAnchor: [size / 2, size / 2],
@@ -78,14 +86,25 @@ function createVendorIcon(vendor: Vendor) {
 
 function createGemIcon(spot: CommunitySpot) {
   const isSkate = spot.type === "skate_park" || spot.type === "skate_spot"
-  const color = isSkate ? "#a78bfa" : spot.claimed ? "#008D7C" : "#CFB15D"
+  const color = isSkate ? "#258052" : spot.claimed ? "#f06435" : "#f06435"
   const size = 28
   return L.divIcon({
-    html: `<div style="width:${size}px;height:${size}px;background:${color};border:2px solid #0d1117;border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4);"><span style="font-size:11px;font-weight:800;color:#0d1117;">◆</span></div>`,
+    html: `<div style="width:${size}px;height:${size}px;background:${color};border:2px solid #17231f;border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4);"><span style="font-size:11px;font-weight:800;color:#17231f;">◆</span></div>`,
     className: "",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
+  })
+}
+
+function createClaimableIcon() {
+  const size = 34
+  return L.divIcon({
+    html: `<div style="width:${size}px;height:${size}px;background:#ffffff;border:3px solid #258052;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.25);"><div style="width:12px;height:12px;background:#f06435;border-radius:50%;border:2px solid #ffffff;"></div></div>`,
+    className: "streetspot-claimable-pin",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size],
+    popupAnchor: [0, -size],
   })
 }
 
@@ -150,24 +169,35 @@ function VendorListItem({
 
 export function VendorMap() {
   const activeVendors = useActiveVendors()
+  const vendorLoadStatus = useVendorLoadStatus()
   const communitySpots = useCommunitySpots()
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null)
+  const claimablePins = useClaimableVendors()
+  const [viewportVersion, setViewportVersion] = useState(0)
   const [selectedGem, setSelectedGem] = useState<CommunitySpot | null>(null)
   const [showList, setShowList] = useState(false)
+  const [userPosition, setUserPosition] = useState<[number, number] | null>(null)
   const [, setTick] = useState(0)
   const mapRef = useRef<L.Map | null>(null)
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const markersRef = useRef<L.Marker[]>([])
   const gemMarkersRef = useRef<L.Marker[]>([])
-  const hasAutoFitted = useRef(false)
+  const claimableMarkersRef = useRef<L.Marker[]>([])
 
-  const sortedVendors = [...activeVendors].sort((a, b) => {
+  const validVendors = activeVendors.filter(hasValidCoordinates)
+  const validSpots = communitySpots.filter((spot) => spot.isActive && hasValidCoordinates(spot))
+  const fixedPins = claimablePins.filter((pin) => pin.isFixedLocation === true && typeof pin.lat === "number" && typeof pin.lng === "number" && Number.isFinite(pin.lat) && pin.lat >= -90 && pin.lat <= 90 && Number.isFinite(pin.lng) && pin.lng >= -180 && pin.lng <= 180)
+  const sortedVendors = [...validVendors].sort((a, b) => {
     if (a.isPremium && !b.isPremium) return -1
     if (!a.isPremium && b.isPremium) return 1
     return b.createdAt - a.createdAt
   })
   const premiumVendors = sortedVendors.filter((v) => v.isPremium)
   const standardVendors = sortedVendors.filter((v) => !v.isPremium)
+  const mapAnchor = validVendors[0] ?? validSpots[0] ?? (userPosition ? { lat: userPosition[0], lng: userPosition[1] } : fixedPins[0] ?? null)
+  const anchorLat = mapAnchor?.lat ?? null
+  const anchorLng = mapAnchor?.lng ?? null
+  const anchorIsUserLocation = Boolean(userPosition && validVendors.length === 0 && validSpots.length === 0)
 
   useEffect(() => {
     const iv = setInterval(() => setTick((t) => t + 1), 10000)
@@ -182,38 +212,38 @@ export function VendorMap() {
   }, [])
 
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return
+    if (!mapContainerRef.current || mapRef.current || anchorLat === null || anchorLng === null) return
     const map = L.map(mapContainerRef.current, {
-      center: DEFAULT_MAP_CENTER,
-      zoom: DEFAULT_MAP_ZOOM,
+      center: [anchorLat, anchorLng],
+      zoom: anchorIsUserLocation ? 15 : 13,
       zoomControl: false,
       attributionControl: false,
     })
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 19 }).addTo(map)
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map)
     L.control.zoom({ position: "bottomright" }).addTo(map)
     L.control
       .attribution({ position: "bottomleft" })
       .addTo(map)
       .addAttribution(
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       )
+    map.on("moveend", () => setViewportVersion(version => version + 1))
     mapRef.current = map
-    getUserPosition().then((pos) => {
-      if (pos && mapRef.current) {
-        mapRef.current.setView([pos.lat, pos.lng], DEFAULT_MAP_ZOOM, { animate: true })
-      }
-    })
-    return () => {
-      map.remove()
+  }, [anchorLat, anchorLng, anchorIsUserLocation])
+
+  useEffect(() => () => {
+      mapRef.current?.remove()
       mapRef.current = null
-    }
-  }, [])
+    }, [])
 
   useEffect(() => {
     if (!mapRef.current) return
     markersRef.current.forEach((m) => m.remove())
     markersRef.current = []
-    const ordered = [...activeVendors].sort((a, b) => {
+    const ordered = [...activeVendors.filter(hasValidCoordinates)].sort((a, b) => {
       if (a.isPremium && !b.isPremium) return 1
       if (!a.isPremium && b.isPremium) return -1
       return 0
@@ -221,10 +251,10 @@ export function VendorMap() {
     ordered.forEach((vendor) => {
       const icon = createVendorIcon(vendor)
       const closing = isClosingSoon(vendor.closingTime)
-      const countdownColor = closing ? "#f97316" : "#38bdf8"
-      const countdownBg = closing ? "rgba(249,115,22,0.1)" : "rgba(56,189,248,0.08)"
+      const countdownColor = closing ? "#f06435" : "#258052"
+      const countdownBg = closing ? "rgba(255,230,0,0.1)" : "rgba(40,94,232,0.08)"
       const premiumLabel = vendor.isPremium
-        ? `<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#fbbf24;margin-bottom:6px;">Gold Vendor</div>`
+        ? `<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(240,100,53,0.12);border:1px solid rgba(240,100,53,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;color:#f06435;margin-bottom:6px;">Gold Vendor</div>`
         : ""
       const marker = L.marker([vendor.lat, vendor.lng], {
         icon,
@@ -232,7 +262,7 @@ export function VendorMap() {
       })
         .addTo(mapRef.current!)
         .bindPopup(
-          `<div style="background:#1a1b26;color:#e5e5e5;padding:14px 16px;border-radius:10px;min-width:210px;font-family:system-ui,sans-serif;border:1px solid ${vendor.isPremium ? "rgba(251,191,36,0.3)" : "rgba(255,255,255,0.08)"};">${premiumLabel}<p style="font-weight:700;font-size:14px;margin:0 0 4px;color:#fff;">${vendor.name}</p><p style="font-size:12px;margin:0 0 10px;color:#888;">${vendor.description}</p><div style="display:flex;justify-content:space-between;background:${countdownBg};border-radius:6px;padding:6px 10px;"><span style="font-size:11px;color:#888;">Closes ${vendor.closingTime}</span><span style="font-size:11px;font-weight:700;color:${countdownColor};">${formatCountdown(vendor.closingTime)}</span></div></div>`,
+          `<div style="background:#ffffff;color:#17231f;padding:14px 16px;border-radius:10px;min-width:210px;font-family:system-ui,sans-serif;border:1px solid ${vendor.isPremium ? "rgba(214,163,77,0.3)" : "rgba(131,88,201,0.22)"};">${premiumLabel}<p style="font-weight:700;font-size:14px;margin:0 0 4px;color:#fff;">${escapeHtml(vendor.name)}</p><p style="font-size:12px;margin:0 0 10px;color:#647168;">${escapeHtml(vendor.description)}</p><div style="display:flex;justify-content:space-between;background:${countdownBg};border-radius:6px;padding:6px 10px;"><span style="font-size:11px;color:#647168;">Closes ${escapeHtml(vendor.closingTime)}</span><span style="font-size:11px;font-weight:700;color:${countdownColor};">${escapeHtml(formatCountdown(vendor.closingTime))}</span></div></div>`,
           { className: "streetspot-popup", closeButton: false }
         )
       marker.on("click", () => {
@@ -241,11 +271,6 @@ export function VendorMap() {
       })
       markersRef.current.push(marker)
     })
-    if (!hasAutoFitted.current && activeVendors.length > 0 && markersRef.current.length > 0) {
-      const group = L.featureGroup(markersRef.current)
-      mapRef.current.fitBounds(group.getBounds().pad(0.3))
-      hasAutoFitted.current = true
-    }
   }, [activeVendors])
 
   useEffect(() => {
@@ -253,10 +278,12 @@ export function VendorMap() {
     gemMarkersRef.current.forEach((m) => m.remove())
     gemMarkersRef.current = []
     communitySpots
-      .filter((s) => s.isActive)
+      .filter((s) => s.isActive && hasValidCoordinates(s))
       .forEach((spot) => {
         const label = SPOT_TYPE_LABELS[spot.type] || spot.type
-        const status = spot.claimed
+        const status = spot.claimStatus === "PENDING_VERIFICATION"
+          ? "Claim pending verification"
+          : spot.claimed
           ? spot.claimedBy
             ? `Claimed by ${spot.claimedBy}`
             : "Open gem"
@@ -267,7 +294,7 @@ export function VendorMap() {
         })
           .addTo(mapRef.current!)
           .bindPopup(
-            `<div style="background:#1a1b26;color:#e5e5e5;padding:12px 14px;border-radius:10px;min-width:180px;font-family:system-ui,sans-serif;border:1px solid rgba(255,255,255,0.08);"><p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#fff;">${spot.name}</p><p style="font-size:11px;margin:0 0 6px;color:#008D7C;">${label}</p><p style="font-size:11px;margin:0;color:#888;">${status}</p>${spot.description ? `<p style="font-size:11px;margin:8px 0 0;color:#aaa;">${spot.description}</p>` : ""}</div>`,
+            `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:180px;font-family:system-ui,sans-serif;border:1px solid rgba(131,88,201,0.22);"><p style="font-weight:700;font-size:13px;margin:0 0 4px;color:#fff;">${escapeHtml(spot.name)}</p><p style="font-size:11px;margin:0 0 6px;color:#f06435;">${escapeHtml(label)}</p><p style="font-size:11px;margin:0;color:#647168;">${escapeHtml(status)}</p>${spot.description ? `<p style="font-size:11px;margin:8px 0 0;color:#647168;">${escapeHtml(spot.description)}</p>` : ""}</div>`,
             { className: "streetspot-popup", closeButton: false }
           )
         marker.on("click", () => {
@@ -278,6 +305,41 @@ export function VendorMap() {
       })
   }, [communitySpots])
 
+  useEffect(() => {
+    if (!mapRef.current) return
+    claimableMarkersRef.current.forEach((marker) => marker.remove())
+    claimableMarkersRef.current = []
+    const liveSeedIds = new Set(activeVendors.map((vendor) => vendor.seedId).filter((value): value is string => Boolean(value)))
+    const bounds = mapRef.current.getBounds()
+    fixedPins.filter((pin) =>
+      !liveSeedIds.has(pin.id) && bounds.contains([pin.lat!, pin.lng!])
+    ).forEach((pin) => {
+      const status = pin.claimStatus === "PENDING_VERIFICATION"
+        ? "Claim request pending verification"
+        : pin.claimStatus === "CLAIMED"
+          ? "Owner verified"
+          : "Unclaimed · eligible owner can request a claim"
+      const address = pin.address ? `<p style="font-size:11px;margin:0 0 8px;color:#647168;">${escapeHtml(pin.address)}</p>` : ""
+      const sourceAttribution = pin.sourceAttribution?.trim() ||
+        (pin.source?.startsWith("Overture Maps Places") ? "© Overture Maps Foundation." : "© OpenStreetMap contributors.")
+      const sourceLabel = pin.source ?? "OpenStreetMap"
+      const claimLink = pin.claimStatus === "UNCLAIMED"
+        ? `<a href="/?view=finder&tab=tools" style="display:block;text-align:center;margin-top:10px;padding:8px 10px;background:#258052;color:#ffffff;text-decoration:none;border-radius:6px;font-size:11px;font-weight:700;">Claim this business</a>`
+        : ""
+      const marker = L.marker([pin.lat!, pin.lng!], { icon: createClaimableIcon(), zIndexOffset: 50 })
+        .addTo(mapRef.current!)
+        .bindPopup(
+          `<div style="background:#ffffff;color:#17231f;padding:12px 14px;border-radius:10px;min-width:190px;font-family:system-ui,sans-serif;border:1px solid rgba(37,128,82,.35);"><p style="font-weight:700;font-size:13px;margin:0 0 5px;color:#17231f;">${escapeHtml(pin.name)}</p>${address}<p style="font-size:11px;margin:0;color:#258052;">${escapeHtml(status)}</p>${claimLink}<p style="font-size:10px;margin:8px 0 0;color:#647168;">Source: ${escapeHtml(sourceLabel)}. ${escapeHtml(sourceAttribution)} Ownership and current details must be verified.</p></div>`,
+          { className: "streetspot-popup", closeButton: false }
+        )
+      marker.on("click", () => {
+        setSelectedVendor(null)
+        setSelectedGem(null)
+      })
+      claimableMarkersRef.current.push(marker)
+    })
+  }, [fixedPins, activeVendors, viewportVersion])
+
   const gemCount = communitySpots.filter((s) => s.isActive).length
 
   return (
@@ -287,7 +349,7 @@ export function VendorMap() {
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
             <span className="text-sm font-medium text-foreground">
-              {activeVendors.length} live{gemCount > 0 ? ` · ${gemCount} gems` : ""}
+              {activeVendors.length} live{fixedPins.length > 0 ? ` · ${fixedPins.length} local businesses` : ""}{gemCount > 0 ? ` · ${gemCount} gems` : ""}
             </span>
           </div>
           {premiumVendors.length > 0 && (
@@ -317,8 +379,18 @@ export function VendorMap() {
 
       <div className="relative flex-1">
         <div ref={mapContainerRef} className="h-full w-full" />
+        {!mapAnchor && (
+          <div className="absolute inset-0 z-[300] flex items-center justify-center bg-muted/80 p-6 text-center">
+            <div className="max-w-sm rounded-xl border border-border bg-card p-5 shadow-lg">
+              <MapPin className="mx-auto mb-3 h-7 w-7 text-primary" />
+              <p className="font-semibold text-foreground">Choose a map location</p>
+              <p className="mt-2 text-sm text-muted-foreground">Real StreetSpot listings will appear here. You can also share your location using the locate button.</p>
+            </div>
+          </div>
+        )}
         <LocateControl
           onLocated={(lat, lng) => {
+            setUserPosition([lat, lng])
             if (mapRef.current) {
               mapRef.current.setView([lat, lng], 15, { animate: true })
             }
@@ -351,9 +423,19 @@ export function VendorMap() {
             {standardVendors.length === 0 && premiumVendors.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <MapPin className="mb-3 h-8 w-8 text-muted-foreground" />
-                <p className="text-sm font-medium text-foreground">No vendors live right now</p>
+                <p className="text-sm font-medium text-foreground">
+                  {vendorLoadStatus === "unavailable"
+                    ? "Published vendor listings couldn't be loaded"
+                    : vendorLoadStatus === "loading"
+                      ? "Loading published vendor listings…"
+                      : "No published vendor listings are available"}
+                </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Check back soon · pin gems in Discover & Tools
+                  {vendorLoadStatus === "unavailable"
+                    ? "The vendor service is temporarily unavailable. Try again shortly."
+                    : vendorLoadStatus === "loading"
+                      ? "Fetching the latest listings…"
+                      : "Pin a spot in Discover & Tools to help build the map"}
                 </p>
               </div>
             ) : (

@@ -17,10 +17,12 @@ import {
 export const metadata: Metadata = {
   title: "Privacy Policy - StreetSpot",
   description:
-    "How StreetSpot collects, uses, and protects your data including location information, vendor profiles, and payment details.",
+    "How StreetSpot handles account data, location permissions, public listings, private events, payments, and analytics.",
+  alternates: { canonical: "https://streetspotapp.com/privacy" },
+  openGraph: { url: "https://streetspotapp.com/privacy" },
 }
 
-const EFFECTIVE_DATE = "March 4, 2026"
+const EFFECTIVE_DATE = "October 17, 2026"
 const SUPPORT_EMAIL = "support@streetspotapp.com"
 
 interface SectionProps {
@@ -116,7 +118,7 @@ export default function PrivacyPolicyPage() {
             </div>
             <div className="rounded-xl border border-border bg-card p-4">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                StreetSpot ("we," "our," or "the App") is a real-time vendor
+                StreetSpot (&quot;we,&quot; &quot;our,&quot; or &quot;the App&quot;) is a real-time vendor
                 discovery platform connecting street vendors (Founders) with
                 nearby customers (Finders). This policy explains how we
                 collect, use, store, and protect your information when you
@@ -134,9 +136,7 @@ export default function PrivacyPolicyPage() {
               title="Location Data Collection (GPS)"
             >
               <p>
-                StreetSpot relies on GPS-based location data to provide its
-                core functionality. We collect location information differently
-                depending on your role:
+                StreetSpot requests location only when you choose a location-based action. We use the information differently for vendors and customers:
               </p>
               <div className="rounded-lg border border-border bg-secondary/50 p-4">
                 <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-primary">
@@ -145,15 +145,15 @@ export default function PrivacyPolicyPage() {
                 <div className="space-y-1.5">
                   <DataRow
                     label="GPS coordinates"
-                    value="Collected when you explicitly tap 'Go Live' to pin your location on the map."
+                    value="Collected only after you choose Go Live or update your location. The coordinates are sent to StreetSpot and appear on the public map while your listing is live."
                   />
                   <DataRow
                     label="Precision"
-                    value="We use device-native geolocation APIs. Coordinates are accurate to approximately 10 meters."
+                    value="We use the browser's device-native geolocation API. Accuracy varies by device, permission settings, signal quality, and environment; the browser supplies an accuracy estimate."
                   />
                   <DataRow
                     label="Duration"
-                    value="Your pinned location is stored in-session only. When your closing time is reached or you go offline, your pin is automatically removed."
+                    value="The live vendor location is stored with your server-side vendor listing until you update it, take the listing offline, or request deletion."
                   />
                   <DataRow
                     label="Background tracking"
@@ -168,11 +168,11 @@ export default function PrivacyPolicyPage() {
                 <div className="space-y-1.5">
                   <DataRow
                     label="Map center"
-                    value="If you grant browser location permission, the map centers on your position. This is processed client-side only and never sent to our servers."
+                    value="Your location is requested only when you choose the locate control. The map uses it to center in your browser; map tile requests go to the tile provider."
                   />
                   <DataRow
                     label="No storage"
-                    value="We do not store, log, or transmit Finder location data at any point."
+                    value="The locate result is used in your browser and is not sent to StreetSpot's server. Other features may save their own data in browser storage; these records are not synced to a verified StreetSpot account."
                   />
                 </div>
               </div>
@@ -185,36 +185,32 @@ export default function PrivacyPolicyPage() {
               title="Vendor Mapping & Public Profiles"
             >
               <p>
-                When a Founder goes live, the following information is displayed
-                publicly on the StreetSpot map and is visible to all Finders:
+                The public map displays server-backed vendor records only when the vendor has published a valid location and is live. Unclaimed candidate listings and private events are not shown as public vendor pins. Public listing details may include:
               </p>
               <div className="space-y-1.5">
                 <DataRow
                   label="Business name"
-                  value="The vendor name you provide during login."
+                  value="The business name stored on the backend vendor record."
                 />
                 <DataRow
                   label="Description"
-                  value="Your short vendor description (up to 120 characters)."
+                  value="The description stored on the backend vendor record."
                 />
                 <DataRow
                   label="Pinned GPS location"
-                  value="Displayed as a map marker to help customers find you."
+                  value="The coordinates stored on the backend vendor record, displayed as a map marker."
                 />
                 <DataRow
                   label="Closing time"
-                  value="Shown alongside a countdown timer so customers know your availability."
+                  value="The backend record's closing time, shown with a countdown timer."
                 />
                 <DataRow
                   label="Gold status"
-                  value="If you are a Gold subscriber, your pin receives a distinctive gold marker and appears in the Featured Vendors section."
+                  value="Premium placement is shown only when StreetSpot confirms an active paid vendor subscription in the backend."
                 />
               </div>
               <p>
-                All vendor map data is ephemeral. When your session ends or
-                your closing time passes, your pin and associated information
-                are permanently removed from the map. We do not maintain a
-                historical record of vendor locations.
+                Public vendor records are stored in StreetSpot&apos;s backend and remain until the owner takes them offline or requests deletion. Some finder tools still use browser storage and may not sync across devices.
               </p>
             </PolicySection>
 
@@ -242,39 +238,40 @@ export default function PrivacyPolicyPage() {
                   </thead>
                   <tbody className="divide-y divide-border">
                     <tr>
-                      <td className="px-4 py-2.5">Business name</td>
-                      <td className="px-4 py-2.5">Map display</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">
-                        Session only
-                      </td>
+                      <td className="px-4 py-2.5">Account and email</td>
+                      <td className="px-4 py-2.5">Sign-in, ownership, support</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Account lifetime</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5">GPS coordinates</td>
-                      <td className="px-4 py-2.5">Pin placement</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">
-                        Until closing time
-                      </td>
+                      <td className="px-4 py-2.5">Vendor listing and GPS</td>
+                      <td className="px-4 py-2.5">Public map while live</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Until offline or deleted</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5">Closing time</td>
-                      <td className="px-4 py-2.5">Auto-removal</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">
-                        Session only
-                      </td>
+                      <td className="px-4 py-2.5">Claim requests</td>
+                      <td className="px-4 py-2.5">Ownership verification</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Until resolved or deleted</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-2.5">Payment info</td>
-                      <td className="px-4 py-2.5">Gold subscription</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">
-                        Handled by Stripe
-                      </td>
+                      <td className="px-4 py-2.5">Private events and invites</td>
+                      <td className="px-4 py-2.5">Guest access and hosting</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Until deleted or retained for legal needs</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5">Payment status</td>
+                      <td className="px-4 py-2.5">Subscriptions and event packages</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Handled by Stripe; status stored by StreetSpot</td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-2.5">Website analytics</td>
+                      <td className="px-4 py-2.5">Page views and performance</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Aggregate provider metrics</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <p>
-                We do not collect email addresses, phone numbers, physical
-                addresses, or any form of government-issued identification.
+                StreetSpot uses account authentication for vendor claims, vendor publishing, and private event hosting. We may process your account identifier and email address to secure those features and respond to support requests.
               </p>
             </PolicySection>
 
@@ -288,23 +285,23 @@ export default function PrivacyPolicyPage() {
               <div className="space-y-1.5">
                 <DataRow
                   label="Encryption in transit"
-                  value="All data transmitted between your device and StreetSpot is encrypted via TLS 1.3."
+                  value="Use StreetSpot over HTTPS. Security and request logging at external providers are governed by their own policies."
                 />
                 <DataRow
-                  label="No persistent storage"
-                  value="Vendor session data is held in application memory only and is not written to disk or any long-term database."
+                  label="Browser storage"
+                  value="Some finder tools save favorites, parking, and travel records in browser storage. Vendor claims, server-published listings, private event drafts, invitations, and billing status are stored in StreetSpot&apos;s backend and are subject to account access controls."
                 />
                 <DataRow
                   label="Payment security"
-                  value="All payment processing is handled entirely by Stripe. StreetSpot never receives, processes, or stores your credit card number, CVC, or billing address."
+                  value="Stripe-hosted checkout collects payment details. StreetSpot stores the payment status, plan, billing period, and Stripe reference identifiers needed to activate or revoke paid features; StreetSpot does not store full card numbers."
                 />
                 <DataRow
                   label="Third-party access"
-                  value="We do not sell, share, or provide your data to any third party for marketing or advertising purposes."
+                  value="StreetSpot does not sell personal information. Providers such as Supabase, Stripe, Vercel, and OpenStreetMap may process the data needed to provide authentication, hosting, payments, analytics, and map tiles under their own policies."
                 />
                 <DataRow
                   label="Map tile provider"
-                  value="We use CARTO dark basemap tiles. CARTO's own privacy policy governs tile request logs."
+                  value="The map uses OpenStreetMap tiles. Tile requests are sent to its tile service, which may process request metadata under its own policies."
                 />
               </div>
             </PolicySection>
@@ -316,28 +313,16 @@ export default function PrivacyPolicyPage() {
               title="Payments & Subscriptions"
             >
               <p>
-                StreetSpot Gold is a weekly subscription priced at{" "}
-                <span className="font-medium text-foreground">
-                  $0.99 USD/week
-                </span>
-                , processed through Stripe. When you subscribe:
+                Vendor subscriptions and paid event-hosting packages use Stripe-hosted checkout. Stripe processes payment details under its own terms:
               </p>
               <div className="space-y-1.5">
                 <DataRow
-                  label="Redirect"
-                  value="You are redirected to Stripe's hosted checkout page. StreetSpot does not handle card details."
+                  label="Checkout"
+                  value="Plan links open a Stripe-hosted checkout page. StreetSpot does not receive card details through this website."
                 />
                 <DataRow
-                  label="Statement descriptor"
-                  value='Your bank statement will show "STREETSPOT" as the charge description.'
-                />
-                <DataRow
-                  label="Tax category"
-                  value="SaaS - Personal Use, as configured in our Stripe product settings."
-                />
-                <DataRow
-                  label="Cancellation"
-                  value="You may cancel your Gold subscription at any time through Stripe's customer portal or by contacting support."
+                  label="Status"
+                  value="StreetSpot receives server-side payment and subscription events from Stripe. A successful return URL alone does not activate a plan; Stripe confirmation is required."
                 />
               </div>
               <p>
@@ -368,15 +353,15 @@ export default function PrivacyPolicyPage() {
                 />
                 <DataRow
                   label="Go offline"
-                  value="Toggle your live status off at any time. Your pin and all associated data are immediately removed from the map."
+                  value="Toggle your live status off at any time. This removes the listing from the public live map but does not delete the vendor record or past billing records."
                 />
                 <DataRow
                   label="Data deletion"
-                  value="Since we do not persist data beyond your session, closing the app or your browser tab effectively deletes all your information."
+                  value="Use the Delete Account page for the available account-deletion flow or contact support@streetspotapp.com. Requests may require verification; some payment, fraud-prevention, and legal records may need to be retained where required by law."
                 />
                 <DataRow
                   label="Cookie usage"
-                  value="StreetSpot uses sessionStorage for temporary state management only (vendor ID, business name). No tracking cookies are used."
+                  value="StreetSpot uses secure session cookies for account authentication and browser storage for selected local features. Vercel Web Analytics and Speed Insights collect aggregate page-view and performance metrics. Stripe may use its own technologies on checkout pages."
                 />
               </div>
             </PolicySection>
@@ -390,7 +375,7 @@ export default function PrivacyPolicyPage() {
               <p>
                 We may update this Privacy Policy to reflect changes in our
                 practices or applicable regulations. When we make material
-                changes, we will update the "Effective" date at the top of this
+                  changes, we will update the &quot;Effective&quot; date at the top of this
                 page. We encourage you to review this policy periodically.
               </p>
             </PolicySection>
@@ -406,12 +391,28 @@ export default function PrivacyPolicyPage() {
                 you can reach us through:
               </p>
               <div className="space-y-1.5">
-                <DataRow
-                  label="Support"
-                  value="https://streetspotapp.com/domain"
-                />
-                <DataRow label="Location" value="Manning, SC 29102" />
+                <div className="flex items-baseline gap-2">
+                  <span className="inline-block h-1 w-1 shrink-0 translate-y-[-2px] rounded-full bg-primary" />
+                  <span>
+                    <span className="font-medium text-foreground">Support page:</span>{" "}
+                    <Link
+                      href="/support"
+                      className="text-primary underline decoration-primary/30 underline-offset-2 hover:text-primary/80"
+                    >
+                      https://streetspotapp.com/support
+                    </Link>
+                  </span>
+                </div>
                 <DataRow label="Email" value={SUPPORT_EMAIL} />
+                <div className="flex items-baseline gap-2">
+                  <span className="inline-block h-1 w-1 shrink-0 translate-y-[-2px] rounded-full bg-primary" />
+                  <span>
+                    <span className="font-medium text-foreground">Data deletion:</span>{" "}
+                    <Link href="/delete-account" className="text-primary underline decoration-primary/30 underline-offset-2 hover:text-primary/80">
+                      Clear local data or request deletion
+                    </Link>
+                  </span>
+                </div>
               </div>
               <a
                 href={`mailto:${SUPPORT_EMAIL}?subject=StreetSpot%20Privacy%20Inquiry`}
@@ -439,8 +440,7 @@ export default function PrivacyPolicyPage() {
       {/* Footer */}
       <footer className="border-t border-border bg-card px-4 py-5 md:px-6">
         <p className="text-center text-[10px] text-muted-foreground/60">
-          {"\u00A9"} {new Date().getFullYear()} StreetSpot. Manning, SC 29102.
-          All rights reserved.
+          {"\u00A9"} {new Date().getFullYear()} StreetSpot. All rights reserved.
         </p>
       </footer>
     </div>

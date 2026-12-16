@@ -1,155 +1,102 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { Crown, CheckCircle2, Sparkles, MapPin, Shield } from "lucide-react"
-import { vendorStore } from "@/lib/vendor-store"
+import Link from "next/link"
+import { useCallback, useEffect, useState } from "react"
+import { CircleHelp, MapPin, RefreshCw, ShieldCheck } from "lucide-react"
 
-export default function SuccessPage() {
-  const router = useRouter()
-  const [countdown, setCountdown] = useState(5)
-  const [activated, setActivated] = useState(false)
+const featureLabels: Record<string, string> = {
+  vendor_bronze: "StreetSpot Bronze Vendor",
+  vendor_silver: "StreetSpot Silver Vendor",
+  vendor_gold: "StreetSpot Gold Vendor",
+  theme_street_style: "Street Style Pack",
+  theme_creator: "Creator Themes",
+  theme_brand_studio: "Brand Studio",
+  event_hosting_invite: "Private Invitation Hosting",
+  event_hosting_hosted: "Hosted Event Package",
+  event_hosting_signature: "Signature Event Package",
+}
 
-  useEffect(() => {
-    // Find the vendor by stored session ID first, then fall back to any session vendor
-    const storedId =
-      typeof window !== "undefined"
-        ? sessionStorage.getItem("streetspot_vendor_id")
-        : null
+export default function PaymentReturnPage() {
+  const [features, setFeatures] = useState<string[]>([])
+  const [status, setStatus] = useState<"checking" | "active" | "pending" | "signed-out" | "error">("checking")
 
-    const allVendors = vendorStore.getSnapshot()
-
-    if (storedId) {
-      const match = allVendors.find((v) => v.id === storedId)
-      if (match) {
-        vendorStore.updateVendor(storedId, { isPremium: true })
-        setActivated(true)
+  const checkStatus = useCallback(async () => {
+    setStatus("checking")
+    try {
+      let response = await fetch("/api/entitlements", { cache: "no-store" })
+      if (response.status === 401) {
+        const refreshed = await fetch("/api/auth/refresh", { method: "POST", cache: "no-store" })
+        if (refreshed.ok) response = await fetch("/api/entitlements", { cache: "no-store" })
       }
-    }
-
-    // Also upgrade any other live session vendors (multi-device scenario)
-    const sessionVendors = allVendors.filter(
-      (v) => v.id.startsWith("vendor-") && v.isLive && !v.isPremium
-    )
-    for (const v of sessionVendors) {
-      vendorStore.updateVendor(v.id, { isPremium: true })
-    }
-
-    if (sessionVendors.length > 0 || storedId) {
-      setActivated(true)
-    }
-
-    // Persist gold state for dashboard pickup
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("streetspot_gold_active", "true")
+      if (response.status === 401) {
+        setStatus("signed-out")
+        return
+      }
+      if (!response.ok) {
+        setStatus("error")
+        return
+      }
+      const result = await response.json() as { activeFeatures?: string[] }
+      const active = Array.isArray(result.activeFeatures) ? [...result.activeFeatures] : []
+      let pendingEventId: string | null = null
+      try {
+        pendingEventId = window.localStorage.getItem("streetspot_pending_event_id")
+      } catch {
+        // Fall back to this-tab storage when persistent browser storage is blocked.
+      }
+      if (!pendingEventId) {
+        try {
+          pendingEventId = window.sessionStorage.getItem("streetspot_pending_event_id")
+        } catch {
+          // No browser storage is available; account entitlements can still be checked.
+        }
+      }
+      if (pendingEventId) {
+        try {
+          const purchaseResponse = await fetch(`/api/private-events/${encodeURIComponent(pendingEventId)}/purchase`, { cache: "no-store" })
+          if (purchaseResponse.ok) {
+            const purchase = await purchaseResponse.json() as { paid?: boolean; purchase?: { tier?: string } | null }
+            if (purchase.paid && purchase.purchase?.tier) active.push(`event_hosting_${purchase.purchase.tier}`)
+          }
+        } catch {
+          // The event purchase can be checked again from the host studio.
+        }
+      }
+      const uniqueActive = [...new Set(active)]
+      setFeatures(uniqueActive)
+      setStatus(uniqueActive.length ? "active" : "pending")
+    } catch {
+      setStatus("error")
     }
   }, [])
 
-  useEffect(() => {
-    if (countdown <= 0) {
-      router.push("/?gold=activated")
-      return
-    }
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000)
-    return () => clearTimeout(t)
-  }, [countdown, router])
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch authoritative payment state on page mount.
+  useEffect(() => { void checkStatus() }, [checkStatus])
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4">
-      <div className="mx-auto w-full max-w-md text-center">
-        {/* Gold glow ring */}
-        <div className="relative mb-8 flex justify-center">
-          <div
-            className="flex h-24 w-24 items-center justify-center rounded-full bg-amber-500/10 ring-2 ring-amber-500/40"
-            style={{ animation: "pin-pulse-gold 2s ease-in-out infinite" }}
-          >
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600">
-              <Crown className="h-8 w-8 text-background" />
-            </div>
-          </div>
-          <div
-            className="absolute -right-1 -top-1 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 ring-4 ring-background"
-            style={{ animation: "toast-enter .5s ease-out" }}
-          >
-            <CheckCircle2 className="h-5 w-5 text-background" />
-          </div>
-        </div>
-
-        {/* Heading */}
-        <h1 className="mb-2 text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-          {activated ? "Gold Status Activated" : "Payment Received"}
-        </h1>
-        <p className="mb-8 text-pretty text-sm leading-relaxed text-muted-foreground">
-          {activated
-            ? "Your map pin now has a pulsing gold glow and top-of-map placement for all Finders."
-            : "Your Gold upgrade is confirmed. Go live from the dashboard to see your premium pin."}
-        </p>
-
-        {/* Feature confirmation cards */}
-        <div className="mb-8 flex flex-col gap-2.5">
-          {[
-            {
-              icon: Crown,
-              label: "Top-of-Map Placement",
-              desc: "Your pin now appears above all standard vendors",
-            },
-            {
-              icon: Sparkles,
-              label: "Pulsing Gold Glow",
-              desc: "A premium glow effect makes your pin stand out",
-            },
-            {
-              icon: MapPin,
-              label: "Featured Vendor Badge",
-              desc: "Gold badge visible in list view and map popups",
-            },
-          ].map(({ icon: Icon, label, desc }) => (
-            <div
-              key={label}
-              className="flex items-center gap-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.04] px-4 py-3 text-left"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15">
-                <Icon className="h-4 w-4 text-amber-500" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground">{desc}</p>
-              </div>
-              <CheckCircle2 className="ml-auto h-4 w-4 shrink-0 text-emerald-400" />
-            </div>
-          ))}
-        </div>
-
-        {/* Redirect notice */}
-        <div className="rounded-xl border border-border bg-card px-5 py-4">
-          <p className="text-sm text-muted-foreground">
-            Returning to your dashboard in{" "}
-            <span className="font-mono font-bold text-foreground">
-              {countdown}s
-            </span>
-          </p>
-          <button
-            onClick={() => router.push("/?gold=activated")}
-            className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Go to Dashboard Now
-          </button>
-        </div>
-
-        {/* Statement descriptor + trust badge */}
-        <div className="mt-6 flex flex-col items-center gap-2">
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
-            <Shield className="h-3 w-3" />
-            <span>Secured by Stripe</span>
-          </div>
-          <p className="text-[10px] text-muted-foreground/50">
-            StreetSpot Gold &middot; $0.99 USD/week &middot; Statement: STREETSPOT &middot; Cancel anytime
-          </p>
-          <p className="text-[10px] text-muted-foreground/40">
-            Manning, SC 29102
-          </p>
-        </div>
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-12 text-center">
+      <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        {status === "active" ? <ShieldCheck className="h-8 w-8" /> : <MapPin className="h-8 w-8" />}
       </div>
-    </div>
+      <h1 className="text-2xl font-bold text-foreground">Payment status</h1>
+      {status === "checking" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Checking the server-confirmed purchase status…</p>}
+      {status === "active" && (
+        <div className="mt-3 max-w-md text-sm leading-6 text-foreground">
+          <p>Your purchase is confirmed and these features are active:</p>
+          <ul className="mt-3 space-y-1">
+            {features.map((feature) => <li key={feature} className="font-semibold">{featureLabels[feature] ?? feature}</li>)}
+          </ul>
+        </div>
+      )}
+      {status === "pending" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">No active purchase has arrived yet. Stripe confirmation can take a moment. This page never activates paid access based on the return URL alone.</p>}
+      {status === "signed-out" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Sign in with the same StreetSpot account you used at checkout to view your purchase status.</p>}
+      {status === "error" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">The purchase status service is temporarily unavailable. Your payment receipt remains the source of truth until the server can verify the event.</p>}
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button onClick={() => void checkStatus()} disabled={status === "checking"} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"><RefreshCw className="h-4 w-4" />Check status</button>
+        <Link href="/host/invitations" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Finish event setup</Link>
+        <Link href="/" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Back to StreetSpot</Link>
+        <Link href="/support" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground"><CircleHelp className="h-4 w-4" />Support</Link>
+      </div>
+    </main>
   )
 }

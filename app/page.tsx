@@ -1,10 +1,9 @@
 "use client"
 
-import { Suspense, useState, useEffect } from "react"
-import { useSearchParams } from "next/navigation"
+import { useState, useEffect } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
-import { MapPin, Globe, CreditCard, Wrench, Zap, Shield } from "lucide-react"
+import { MapPin, Globe, Wrench } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { RoleSelector } from "@/components/role-selector"
 import { VendorLogin } from "@/components/vendor-login"
@@ -27,69 +26,66 @@ const VendorMap = dynamic(
 )
 
 export default function HomePage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-background">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
-      }
-    >
-      <HomeContent />
-    </Suspense>
-  )
+  return <HomeContent />
 }
 
 type AppView = "landing" | "founder-login" | "founder-dashboard" | "finder"
 type FinderTab = "map" | "tools"
 
 function HomeContent() {
-  const searchParams = useSearchParams()
-  const goldParam = searchParams.get("gold")
-
   const [view, setView] = useState<AppView>("landing")
   const [businessName, setBusinessName] = useState("")
-  const [goldActivated, setGoldActivated] = useState(false)
   const [finderTab, setFinderTab] = useState<FinderTab>("map")
 
   useEffect(() => {
-    if (goldParam === "activated") {
-      setGoldActivated(true)
-      const savedName =
-        typeof window !== "undefined"
-          ? sessionStorage.getItem("streetspot_business_name")
-          : null
-      if (savedName) {
-        setBusinessName(savedName)
-        setView("founder-dashboard")
-      } else {
+    const params = new URLSearchParams(window.location.search)
+    const requestedName = params.get("businessName")
+    if (params.get("view") === "founder-login") {
+      window.setTimeout(() => {
         setView("founder-login")
-      }
+        if (requestedName) setBusinessName(requestedName)
+      }, 0)
     }
-  }, [goldParam])
+    if (params.get("view") === "finder") {
+      window.setTimeout(() => {
+        setView("finder")
+        setFinderTab(params.get("tab") === "tools" ? "tools" : "map")
+      }, 0)
+    }
+    window.history.replaceState({ streetSpotView: "landing" }, "", window.location.href)
+    const restoreView = (event: PopStateEvent) => {
+      const next = event.state?.streetSpotView
+      setView(next === "founder-login" || next === "founder-dashboard" || next === "finder" ? next : "landing")
+    }
+    window.addEventListener("popstate", restoreView)
+    return () => window.removeEventListener("popstate", restoreView)
+  }, [])
+
+  function navigateView(next: AppView) {
+    window.history.pushState({ streetSpotView: next }, "", window.location.href)
+    setView(next)
+  }
 
   function handleRoleSelect(role: "founder" | "finder") {
     if (role === "founder") {
-      setView("founder-login")
+      navigateView("founder-login")
     } else {
-      setView("finder")
+      navigateView("finder")
       setFinderTab("map")
     }
   }
 
   function handleLogin(name: string) {
     setBusinessName(name)
-    if (typeof window !== "undefined") {
-      sessionStorage.setItem("streetspot_business_name", name)
-    }
-    setView("founder-dashboard")
+    navigateView("founder-dashboard")
   }
 
   function handleBack() {
+    if (view !== "landing" && window.history.state?.streetSpotView) {
+      window.history.back()
+      return
+    }
     setView("landing")
-    setBusinessName("")
-    setGoldActivated(false)
-    setFinderTab("map")
   }
 
   const headerMode =
@@ -99,10 +95,10 @@ function HomeContent() {
         ? "finder"
         : "founder"
 
-  const showFooter = view !== "finder"
+  const showFooter = true
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="streetspot-app-shell flex min-h-dvh flex-col bg-background">
       <AppHeader mode={headerMode} onBack={handleBack} />
       <main className="flex-1">
         {view === "landing" && <RoleSelector onSelect={handleRoleSelect} />}
@@ -110,7 +106,6 @@ function HomeContent() {
         {view === "founder-dashboard" && (
           <VendorDashboard
             businessName={businessName}
-            initialGold={goldActivated}
           />
         )}
         {view === "finder" && (
@@ -148,43 +143,28 @@ function HomeContent() {
       {showFooter && (
         <footer className="border-t border-border bg-card px-4 py-6 md:px-6">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary">
-                <MapPin className="h-3 w-3 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-semibold text-foreground">
+            <Link href="/" className="flex items-center gap-2.5" aria-label="StreetSpot home">
+              <span className="brand-mark relative flex h-7 w-7 items-center justify-center rounded-lg">
+                <MapPin className="h-4 w-4" strokeWidth={2.8} />
+              </span>
+              <span className="brand-wordmark text-sm font-black text-foreground">
                 StreetSpot
+                <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">LOCAL DISCOVERY  |  LIVE MAP</span>
               </span>
-              <span className="text-[11px] font-mono text-orange-400/90 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
-                streetspotapp.com
-              </span>
-            </div>
+            </Link>
 
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <MapPin className="h-3 w-3" />
-                Manning, SC 29102
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CreditCard className="h-3 w-3" />
-                StreetSpot Gold &ndash; $0.99/week
-              </span>
-              <Link
-                href="/domain"
-                className="flex items-center gap-1.5 text-orange-400 transition-colors hover:text-orange-300 font-medium"
-              >
-                <Zap className="h-3 w-3 text-orange-400" />
-                Cloudflare Domain Hub
-              </Link>
-              <Link
-                href="/privacy"
-                className="flex items-center gap-1.5 transition-colors hover:text-foreground"
-              >
-                <Shield className="h-3 w-3" />
-                Privacy Policy
-              </Link>
+  <span className="flex items-center gap-1.5">
+          <MapPin className="h-3 w-3" />
+          Choose a location to discover nearby spots
+        </span>
+              <a href="/themes" className="transition-colors hover:text-foreground">Theme Studio</a>
+              <a href="/account" className="transition-colors hover:text-foreground">Sign in / Create account</a>
+
+
+
               <a
-                href="mailto:support@streetspotapp.com"
+                href="/support"
                 className="flex items-center gap-1.5 transition-colors hover:text-foreground"
               >
                 <Globe className="h-3 w-3" />
@@ -192,14 +172,8 @@ function HomeContent() {
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] text-muted-foreground/50">
-              <span>Statement Descriptor: STREETSPOT</span>
-              <span>Tax: SaaS &ndash; Personal Use</span>
-            </div>
-
             <p className="text-center text-[10px] leading-relaxed text-muted-foreground/60">
-              {"\u00A9"} {new Date().getFullYear()} StreetSpot. All rights
-              reserved. Payments processed securely via Stripe.
+              {"\u00A9"} {new Date().getFullYear()} StreetSpot. FIND LOCAL. SHOP SMALL. SHOW UP.
             </p>
 
             <p className="rounded-md border border-border bg-secondary px-3 py-1.5 text-[10px] text-muted-foreground">

@@ -1,53 +1,53 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, JetBrains_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
+import { SupportChatWidget } from '@/components/support-chat-widget'
+import { WebMCPRegistration } from '@/components/webmcp-registration'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 
 const _inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const _jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' })
 
+const brandName = "StreetSpot | Discover What's Happening Nearby"
+const brandDescription =
+  'Discover food trucks, pop-up shops, local businesses, neighborhood events, skate spots, and hidden gems near you. Explore the live map and connect with local businesses.'
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://streetspotapp.com'),
   title: {
-    default: 'StreetSpot — Live Food Trucks, Street Vendors & Local Gems',
+    default: brandName,
     template: '%s | StreetSpot',
   },
-  description:
-    'Real-time map of food trucks, pop-up carts, markets, flea markets, block parties, skate parks, and street vendors. Vendors go live in one tap. Anyone can pin new gems. Claim your spot.',
+  description: brandDescription,
   keywords: [
     'StreetSpot',
-    'streetspotapp.com',
     'food trucks near me',
     'street vendors',
-    'live vendor map',
+    'local discovery map',
     'pop-up carts',
     'flea market',
-    'skate park',
-    'block party',
-    'claim your spot',
+    'skate spots',
+    'community events',
+    'local businesses',
     'street food',
-    'Columbia SC',
-    'Manning SC',
+    'hidden gems',
   ],
   applicationName: 'StreetSpot',
-  authors: [{ name: 'StreetSpot', url: 'https://streetspotapp.com' }],
-  alternates: {
-    canonical: 'https://streetspotapp.com',
-  },
+  authors: [{ name: 'StreetSpot' }],
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://streetspotapp.com',
     siteName: 'StreetSpot',
-    title: 'StreetSpot — Live Food Trucks, Street Vendors & Local Gems',
-    description:
-      'Find street vendors in real time. Pin food trucks, markets, skate spots, and events. Vendors go live with one tap at streetspotapp.com.',
+    url: 'https://streetspotapp.com',
+    title: "StreetSpot | Discover What's Happening Nearby",
+    description: brandDescription,
+    images: [{ url: '/brand-social.png', width: 1200, height: 630, alt: 'StreetSpot local discovery map' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'StreetSpot — Live map for street vendors & gems',
-    description:
-      'Food trucks, carts, markets, skate parks — live on the map. Pin what you find. Claim your spot at streetspotapp.com.',
+    title: "StreetSpot | Discover What's Happening Nearby",
+    description: brandDescription,
+    images: ['/brand-social.png'],
   },
   robots: {
     index: true,
@@ -55,30 +55,23 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
+      { url: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
+      { url: '/brand-icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/brand-icon-512.png', type: 'image/png', sizes: '512x512' },
     ],
-    apple: '/apple-icon.png',
+    apple: '/brand-apple-icon.png',
   },
   manifest: '/manifest.json',
+  metadataBase: new URL('https://streetspotapp.com'),
+  alternates: { canonical: '/' },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0D0D0D',
+  themeColor: '#f06435',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
 }
 
 export default function RootLayout({
@@ -87,37 +80,20 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="StreetSpot" />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebApplication",
-              name: "StreetSpot",
-              url: "https://streetspotapp.com",
-              applicationCategory: "LifestyleApplication",
-              operatingSystem: "All",
-              description:
-                "Real-time map of food trucks, pop-up carts, markets, flea markets, and street vendors. Vendors go live in one tap.",
-              offers: {
-                "@type": "Offer",
-                price: "0.99",
-                priceCurrency: "USD",
-                category: "StreetSpot Gold Subscription",
-              },
-            }),
-          }}
-        />
+        <meta name="theme-color" content="#f06435" />
       </head>
       <body className={`${_inter.variable} ${_jetbrainsMono.variable} font-sans antialiased`}>
         {children}
+        <WebMCPRegistration />
+        <SupportChatWidget />
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )

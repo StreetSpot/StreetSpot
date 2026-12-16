@@ -6,5 +6,19 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules/
 .next/
-.env*.local
+.env
+.env.*
+!.env.example
 .DS_Store
+*.tsbuildinfo
+
+# Local release artifacts and user archives (keep on disk; never commit them)
+/app-release.aab
+/StreetSpot*.zip
+/StreetSpot 2.0 (1)/
+*.jks
+*.keystore
+
+supabase/.temp/
+.vercel
+.env*

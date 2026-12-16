@@ -6,7 +6,6 @@ import {
   Route,
   MapPin,
   Trash2,
-  Navigation,
   Plus,
   Share2,
 } from "lucide-react"
@@ -104,11 +103,8 @@ export function FinderTools() {
   }
 
   async function handleInvite() {
-    const url =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://v0-street-spot-web-app.vercel.app"
-    const text = `StreetSpot — live street vendors, food trucks, markets & skate gems on a real-time map. Pin what you find. ${url}`
+    const url = "https://streetspotapp.com"
+    const text = `Discover local vendors, food trucks, markets, and skate spots with StreetSpot. Pin the places you find. ${url}`
     try {
       if (navigator.share) {
         await navigator.share({ title: "StreetSpot", text, url })
@@ -117,7 +113,8 @@ export function FinderTools() {
         setShareDone(true)
         setTimeout(() => setShareDone(false), 2000)
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return
       try {
         await navigator.clipboard.writeText(text)
         setShareDone(true)
@@ -137,7 +134,7 @@ export function FinderTools() {
         </p>
         <p className="mb-3 text-xs text-muted-foreground">
           Pin food trucks, markets, skate spots, and events you find. Share the
-          app so more vendors go live near you.
+          app so more local places can be discovered and claimed.
         </p>
         <button
           onClick={handleInvite}
@@ -376,11 +373,11 @@ export function FinderTools() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-foreground">
-                    {log.startAddress} → {log.destination}
+                    {log.startAddress} {"to"} {log.destination}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {log.tripDate} · {log.mileage} mi
-                    {log.notes ? ` · ${log.notes}` : ""}
+                    {log.tripDate}  |  {log.mileage} mi
+                    {log.notes ? `  |  ${log.notes}` : ""}
                   </p>
                 </div>
                 <button
