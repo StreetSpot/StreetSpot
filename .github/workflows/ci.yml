@@ -23,8 +23,6 @@ jobs:
     name: Typecheck and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      STREETSPOT_AGENT_ACCESS_PASSWORD: ci-only-password-not-for-production-12345
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -42,6 +40,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Verify migration history and least-privilege grants
         run: pnpm run check:migration-grants
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Test global places importer
         run: python -m unittest discover -s scripts -p "test_import_overture_places.py" -v
       - name: Lint
