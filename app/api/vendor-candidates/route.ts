@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { SEEDED_CLAIMABLE_VENDORS, type ClaimableVendor } from "@/lib/claimable-vendors"
 import { errorResponse, supabaseFetch, supabaseServiceFetch } from "@/lib/supabase-admin"
 import { sourceAttributionFromDescription } from "@/lib/source-attribution"
+import { normalizeSupabaseRelation } from "@/lib/normalize-supabase-relation"
 
 export const dynamic = "force-dynamic"
 
@@ -30,8 +31,8 @@ type DatabaseCandidate = {
     longitude: number
     is_live: boolean
     updated_at: string
-  }>
-  vendor_claims: Array<{ status: string }>
+  }> | { latitude: number; longitude: number; is_live: boolean; updated_at: string } | null
+  vendor_claims: Array<{ status: string }> | { status: string } | null
 }
 
 type AttributionRow = {
@@ -115,12 +116,13 @@ async function loadDatabaseCatalog(): Promise<ClaimableVendor[]> {
     const provenance = attributionByVendorId.get(row.id)
     const sourceAttribution = provenance?.attribution_notice?.trim() || sourceAttributionFromDescription(description)
     const providerNames = provenance?.source_provider ?? metadata.source_licenses ?? ""
-    const location = [...(row.vendor_locations ?? [])]
+    const locations = normalizeSupabaseRelation(row.vendor_locations)
+    const location = [...locations]
       .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0]
     const hasCoordinates = validCoordinates(location?.latitude, location?.longitude)
     const isOvertureCandidate = Boolean(provenance) || description.includes("Overture Places candidate") || description.includes("Overture Maps Places")
     const isFixedLocation = existing?.isFixedLocation ?? isOvertureCandidate
-    const claims = row.vendor_claims ?? []
+    const claims = normalizeSupabaseRelation(row.vendor_claims)
     const status: ClaimStatus = row.owner_id || claims.some(claim => claim.status === "approved")
       ? "CLAIMED"
       : claims.some(claim => claim.status === "pending")
