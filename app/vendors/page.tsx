@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 }
 
 const plans = [
-  { id: "bronze", name: "Bronze", price: "$4.99", detail: "A low-cost monthly starting point for your business listing." },
-  { id: "silver", name: "Silver", price: "$14.99", detail: "More room to build your local business presence.", featured: true },
-  { id: "gold", name: "Gold", price: "$29.99", detail: "The highest vendor subscription tier currently offered." },
+  { id: "bronze", name: "Bronze", price: "$9.99", detail: "A low-cost monthly starting point for your business listing." },
+  { id: "silver", name: "Silver", price: "$24.99", detail: "More room to build your local business presence.", featured: true },
+  { id: "gold", name: "Gold", price: "$49.99", detail: "The highest vendor subscription tier currently offered." },
 ]
 
 const benefits = [
