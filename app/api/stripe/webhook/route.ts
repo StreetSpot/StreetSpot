@@ -75,7 +75,10 @@ function featureFromSession(session: Record<string, unknown>): string | null {
 
 function parseClientReference(value: unknown): { userId: string; eventId: string | null } | null {
   if (typeof value !== "string") return null
-  const [userId, eventId, ...extra] = value.split(":")
+  // New event references use "_" because Stripe silently drops ":" from Payment Link URL parameters.
+  // Accept the old separator too for backward compatibility with any historical event references.
+  const separator = value.includes("_") ? "_" : ":"
+  const [userId, eventId, ...extra] = value.split(separator)
   if (extra.length || !uuidPattern.test(userId)) return null
   if (eventId !== undefined && !uuidPattern.test(eventId)) return null
   return { userId, eventId: eventId ?? null }

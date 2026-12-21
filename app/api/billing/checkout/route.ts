@@ -73,7 +73,9 @@ export async function GET(request: NextRequest) {
   }
 
   const checkout = new URL(selected.url)
-  checkout.searchParams.set("client_reference_id", selected.audience === "host" ? `${user.id}:${eventId}` : user.id)
+  // Stripe Payment Link client_reference_id accepts only letters, numbers, hyphens, and underscores.
+  // Use an underscore separator so event purchases retain both the host and event IDs.
+  checkout.searchParams.set("client_reference_id", selected.audience === "host" ? `${user.id}_${eventId}` : user.id)
   if (user.email) checkout.searchParams.set("prefilled_email", user.email)
   checkout.searchParams.set("utm_source", "streetspotapp")
   checkout.searchParams.set("utm_medium", "in_app")
