@@ -20,9 +20,9 @@ export const PREMIER_TIERS = [
   {
     id: "bronze" as const,
     name: "Bronze",
-    price: "$4.99",
+    price: "$9.99",
     period: "/mo",
-    stripeUrl: "https://buy.stripe.com/5kQaEZbnY65qgM4cU01VK0d",
+    stripeUrl: "https://buy.stripe.com/7sYdRb77I9hCdzSf281VK07",
     features: [
       "Bronze badge on pin",
       "Priority listing boost",
@@ -35,9 +35,9 @@ export const PREMIER_TIERS = [
   {
     id: "silver" as const,
     name: "Silver",
-    price: "$14.99",
+    price: "$24.99",
     period: "/mo",
-    stripeUrl: "https://buy.stripe.com/aFa5kF0JkgK4cvO1VK0e",
+    stripeUrl: "https://buy.stripe.com/bJe7sNcs28dy3ZibPW1VK08",
     features: [
       "Silver badge + glow",
       "Higher map placement",
@@ -51,9 +51,9 @@ export const PREMIER_TIERS = [
   {
     id: "gold" as const,
     name: "Gold",
-    price: "$29.99",
+    price: "$49.99",
     period: "/mo",
-    stripeUrl: "https://buy.stripe.com/6oU7sNdw6ctO2Ve1bi1VK0f",
+    stripeUrl: "https://buy.stripe.com/14A8wR77IdxScvObPW1VK09",
     features: [
       "Pulsing gold pin",
       "Top-of-map placement",

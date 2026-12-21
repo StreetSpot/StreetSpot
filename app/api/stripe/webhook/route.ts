@@ -12,7 +12,7 @@ type StripeEvent = {
 }
 
 const knownPaymentLinks: Record<string, string> = {
-  // Current active StreetSpot live Payment Links (verified against Stripe on 2026-12-16).
+  // Current and legacy StreetSpot live Payment Links, verified against Stripe on 2026-12-21.
   plink_1UcN3PRqYQhupz6Byforpvbi: "vendor_bronze",
   plink_1UcN3RRqYQhupz6BWt85aGoG: "vendor_silver",
   plink_1UcN3TRqYQhupz6BPDSYgas7: "vendor_gold",
