@@ -24,7 +24,7 @@ const offers = [
     features: ["1 theme pack", "Matching app/profile icon treatment", "Theme stays yours after purchase"],
     icon: ShoppingBag,
     style: "from-orange-500 to-orange-600",
-    checkout: process.env.NEXT_PUBLIC_STRIPE_THEME_STREET_STYLE_URL ? "/api/billing/checkout?plan=street_style" : undefined,
+    checkout: "/api/billing/checkout?plan=street_style",
     badge: "One-time purchase",
   },
   {
@@ -36,7 +36,7 @@ const offers = [
     features: ["All standard theme packs", "Seasonal theme drops", "Profile and listing styling"],
     icon: Palette,
     style: "from-emerald-600 to-green-700",
-    checkout: process.env.NEXT_PUBLIC_STRIPE_THEME_CREATOR_URL ? "/api/billing/checkout?plan=creator" : undefined,
+    checkout: "/api/billing/checkout?plan=creator",
     badge: "Monthly subscription",
   },
   {
@@ -48,7 +48,7 @@ const offers = [
     features: ["All Creator Themes benefits", "Premium logo and cover treatments", "Expanded branded profile options", "New premium designs as released"],
     icon: Crown,
     style: "from-orange-600 to-emerald-700",
-    checkout: process.env.NEXT_PUBLIC_STRIPE_THEME_BRAND_STUDIO_URL ? "/api/billing/checkout?plan=brand_studio" : undefined,
+    checkout: "/api/billing/checkout?plan=brand_studio",
     badge: "Premium subscription",
   },
 ]
