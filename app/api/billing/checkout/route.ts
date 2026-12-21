@@ -31,7 +31,8 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (error instanceof Response && error.status !== 401) return error
     if (!(error instanceof Response)) return errorResponse(error)
-    const next = selected.audience === "vendor" ? `/api/billing/checkout?plan=${encodeURIComponent(plan)}` : selected.audience === "host" ? "/host/invitations" : "/themes"
+    // Preserve the selected plan through sign-in so customers continue directly to Stripe afterward.
+    const next = selected.audience === "host" ? "/host/invitations" : `${request.nextUrl.pathname}${request.nextUrl.search}`
     const login = new URL("/account", request.url)
     login.searchParams.set("next", next)
     return NextResponse.redirect(login, 302)
