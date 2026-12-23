@@ -24,8 +24,9 @@ function isAgentPath(pathname: string) {
 }
 
 function isAccountPrivatePath(pathname: string) {
-  return pathname === "/host/invitations" || pathname.startsWith("/host/invitations/") ||
-    pathname === "/vendor-studio" || pathname.startsWith("/vendor-studio/")
+  // Keep the Host Studio public so visitors can read package details and the setup guide.
+  // The event APIs and checkout still require a signed-in account before saving or charging.
+  return pathname === "/vendor-studio" || pathname.startsWith("/vendor-studio/")
 }
 
 function accountUrl(request: NextRequest) {
