@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, MapPin, Megaphone, Smartphone, Store } from "
 
 export const metadata: Metadata = {
   title: "Get Your Local Business Seen",
-  description: "Create a StreetSpot account, choose a monthly vendor plan, and publish your business location and hours so nearby customers can discover you.",
+  description: "Choose a monthly vendor plan or a one-time Lifetime Gold Premier offer, then publish your business location and hours so nearby customers can discover you.",
   alternates: { canonical: "https://streetspotapp.com/vendors" },
   openGraph: {
     title: "Get Your Local Business Seen | StreetSpot",
@@ -15,9 +15,10 @@ export const metadata: Metadata = {
 }
 
 const plans = [
-  { id: "bronze", name: "Bronze", price: "$9.99", detail: "A low-cost monthly starting point for your business listing." },
-  { id: "silver", name: "Silver", price: "$24.99", detail: "More room to build your local business presence.", featured: true },
-  { id: "gold", name: "Gold", price: "$49.99", detail: "The highest vendor subscription tier currently offered." },
+  { id: "bronze", name: "Bronze", price: "$9.99", cadence: "/ month", detail: "A low-cost monthly starting point for your business listing." },
+  { id: "silver", name: "Silver", price: "$24.99", cadence: "/ month", detail: "More room to build your local business presence." },
+  { id: "gold", name: "Gold", price: "$49.99", cadence: "/ month", detail: "The highest recurring vendor subscription tier." },
+  { id: "lifetime_premier", name: "Lifetime Gold Premier", price: "$149", cadence: "one time", detail: "One payment for lifetime Gold Premier benefits on StreetSpot. No monthly fees, ever.", featured: true },
 ]
 
 const benefits = [
@@ -41,11 +42,11 @@ export default function VendorsPage() {
               Get your local business <span className="text-[#258052]">seen.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-[#59645f] sm:text-lg">
-              Put your food truck, cart, pop-up shop, or local business on the map. Create an account, choose a monthly vendor plan, and publish your location and hours so nearby customers can find you.
+              Put your food truck, cart, pop-up shop, or local business on the map. Create an account, choose a monthly plan or lifetime Gold Premier offer, and publish your location and hours so nearby customers can find you.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="#vendor-plans" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#f06435] px-6 py-3 font-black text-white transition hover:brightness-105">
-                Compare monthly plans <ArrowRight className="h-4 w-4" />
+                Compare vendor plans <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/account?next=%2F%3Fview%3Dfounder-login" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#258052]/30 bg-white px-6 py-3 font-bold text-[#258052] transition hover:bg-[#eaf5ed]">
                 Create a free account
@@ -54,7 +55,7 @@ export default function VendorsPage() {
                 Explore local spots
               </Link>
             </div>
-            <p className="mt-3 text-xs leading-5 text-[#7a857e]">Subscriptions are billed monthly through Stripe. You choose the tier; customer traffic and sales are not guaranteed.</p>
+            <p className="mt-3 text-xs leading-5 text-[#7a857e]">Monthly subscriptions and the one-time lifetime offer are billed through Stripe. Customer traffic and sales are not guaranteed.</p>
           </div>
           <div className="rounded-3xl border border-[#e1e5dc] bg-white p-6 shadow-xl shadow-[#17231f]/5 sm:p-8">
             <p className="text-xs font-black uppercase tracking-[.2em] text-[#f06435]">Built for local business</p>
@@ -74,7 +75,7 @@ export default function VendorsPage() {
         <div className="max-w-2xl">
           <p className="text-xs font-black uppercase tracking-[.2em] text-[#258052]">Choose your plan</p>
           <h2 className="mt-3 text-3xl font-black sm:text-4xl">Pick the vendor tier that fits your business.</h2>
-          <p className="mt-3 leading-7 text-[#59645f]">Select a tier to continue through your StreetSpot account and secure Stripe checkout. Your plan is subject to the terms shown during checkout.</p>
+          <p className="mt-3 leading-7 text-[#59645f]">Choose a recurring plan or make a one-time lifetime purchase through secure Stripe checkout. Your purchase is subject to the terms shown during checkout.</p>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {plans.map((plan) => (
@@ -88,11 +89,11 @@ export default function VendorsPage() {
                   <p className="text-xs text-[#7a857e]">Vendor subscription</p>
                 </div>
               </div>
-              <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]">{plan.price}<span className="ml-1 text-sm font-semibold text-[#7a857e]">/ month</span></p>
+              <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]">{plan.price}<span className="ml-1 text-sm font-semibold text-[#7a857e]">{plan.cadence}</span></p>
               <p className="mt-3 min-h-12 text-sm leading-6 text-[#59645f]">{plan.detail}</p>
-              <p className="mt-2 text-xs text-[#7a857e]">Billed monthly through secure Stripe checkout.</p>
+              <p className="mt-2 text-xs text-[#7a857e]">{plan.id === "lifetime_premier" ? "One-time payment. No recurring fee." : "Billed monthly through secure Stripe checkout."}</p>
               <a href={`/api/billing/checkout?plan=${plan.id}`} className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${plan.featured ? "bg-[#f06435] text-white hover:brightness-105" : "border border-[#258052]/30 text-[#258052] hover:bg-[#eaf5ed]"}`}>
-                Start {plan.name} <ArrowRight className="h-4 w-4" />
+                Continue <ArrowRight className="h-4 w-4" />
               </a>
             </article>
           ))}

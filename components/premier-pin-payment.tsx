@@ -10,6 +10,7 @@ export function PremierPinPayment() {
   const [modalOpen, setModalOpen] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [pastDue, setPastDue] = useState(false)
+  const [isLifetime, setIsLifetime] = useState(false)
 
   const refreshTier = useCallback(async () => {
     try {
@@ -17,16 +18,20 @@ export function PremierPinPayment() {
       if (!response.ok) {
         setTier("none")
         setPastDue(false)
+        setIsLifetime(false)
         return
       }
       const payload = await response.json() as { activeFeatures?: string[]; pastDueFeatures?: string[] }
       const features = new Set(Array.isArray(payload.activeFeatures) ? payload.activeFeatures : [])
-      setPastDue(Array.isArray(payload.pastDueFeatures) && payload.pastDueFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold"].includes(feature)))
-      const activeTier = (["gold", "silver", "bronze"] as const).find(value => features.has("vendor_" + value))
+      const lifetime = features.has("vendor_lifetime")
+      setIsLifetime(lifetime)
+      setPastDue(!lifetime && Array.isArray(payload.pastDueFeatures) && payload.pastDueFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold"].includes(feature)))
+      const activeTier = lifetime ? "gold" : (["gold", "silver", "bronze"] as const).find(value => features.has("vendor_" + value))
       setTier(activeTier ?? "none")
     } catch {
       setTier("none")
       setPastDue(false)
+      setIsLifetime(false)
     } finally {
       setLoaded(true)
     }
@@ -55,7 +60,7 @@ export function PremierPinPayment() {
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="text-sm font-semibold text-foreground">Vendor Subscription</h4>
-                {loaded && isActive && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"><Check className="mr-1 inline h-2.5 w-2.5" />{currentTierData?.name} active</span>}
+                {loaded && isActive && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"><Check className="mr-1 inline h-2.5 w-2.5" />{isLifetime ? "Lifetime Gold Premier" : currentTierData?.name} active</span>}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {!loaded ? "Checking your server-verified subscription…" : isActive && pastDue ? "Payment is past due. Live access continues only through the current paid period." : isActive ? "Your paid visibility benefits are verified by StreetSpot." : "An active paid plan is required to publish a vendor listing live."}
@@ -83,7 +88,8 @@ export function PremierPinPayment() {
                   </div>
                 ))}
               </div>
-              <a href="mailto:support@streetspotapp.com?subject=StreetSpot%20subscription%20change" className="text-center text-xs text-muted-foreground underline hover:text-foreground">Contact support to change or cancel your subscription</a>
+              <a href="mailto:support@streetspotapp.com?subject=StreetSpot%20subscription%20change" className="text-center text-xs text-muted-foreground underline hover:text-foreground">{isLifetime ? "Contact support about your lifetime purchase" : "Contact support to change or cancel your subscription"}</a>
+              {!isLifetime && <a href="/api/billing/checkout?plan=lifetime_premier" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-500/40 px-4 py-2 text-sm font-semibold text-foreground hover:bg-amber-500/10">Upgrade to Lifetime Gold Premier — $149 one time</a>}
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -96,6 +102,7 @@ export function PremierPinPayment() {
                   </div>
                 ))}
               </div>
+              <a href="/api/billing/checkout?plan=lifetime_premier" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-500/40 px-4 py-2 text-sm font-semibold text-foreground hover:bg-amber-500/10">Lifetime Gold Premier — $149 one time</a>
               <button onClick={() => setModalOpen(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-sm font-semibold text-white shadow-lg shadow-amber-500/20 transition hover:brightness-110">
                 <Crown className="h-4 w-4" /> View Paid Plans
               </button>

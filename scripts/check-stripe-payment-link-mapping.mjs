@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const webhookSource = readFileSync(new URL("../app/api/stripe/webhook/route.ts", import.meta.url), "utf8");
 const checkoutSource = readFileSync(new URL("../app/api/billing/checkout/route.ts", import.meta.url), "utf8");
 const activeLinks = {
+  plink_1UcN3URqYQhupz6B5dZPsOb4: ["vendor_lifetime", "https://buy.stripe.com/eVqbJ3dw63Xi53m9HO1VK0g"],
   plink_1UReP2RqYQhupz6BuQnGOn2V: ["vendor_bronze", "https://buy.stripe.com/7sYdRb77I9hCdzSf281VK07"],
   plink_1UReP4RqYQhupz6BwvCYpcdE: ["vendor_silver", "https://buy.stripe.com/bJe7sNcs28dy3ZibPW1VK08"],
   plink_1URePARqYQhupz6BmO5D5JfN: ["vendor_gold", "https://buy.stripe.com/14A8wR77IdxScvObPW1VK09"],

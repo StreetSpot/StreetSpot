@@ -112,7 +112,7 @@ export function VendorDashboard({
         let hasVendorPlan = false
         if (entitlementResponse.ok) {
           const entitlementPayload = await entitlementResponse.json() as { activeFeatures?: string[] }
-          hasVendorPlan = Array.isArray(entitlementPayload.activeFeatures) && entitlementPayload.activeFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold"].includes(feature))
+          hasVendorPlan = Array.isArray(entitlementPayload.activeFeatures) && entitlementPayload.activeFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold", "vendor_lifetime"].includes(feature))
           if (!cancelled) setIsPremium(hasVendorPlan)
         }
         if (!response.ok) return

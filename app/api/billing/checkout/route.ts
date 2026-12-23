@@ -4,6 +4,7 @@ import { errorResponse, requireUser, supabaseFetch, supabaseServiceFetch } from 
 export const dynamic = "force-dynamic"
 
 const paymentLinks: Record<string, { url: string; audience: "vendor" | "theme" | "host" }> = {
+  lifetime_premier: { url: "https://buy.stripe.com/eVqbJ3dw63Xi53m9HO1VK0g", audience: "vendor" },
   bronze: { url: "https://buy.stripe.com/7sYdRb77I9hCdzSf281VK07", audience: "vendor" },
   silver: { url: "https://buy.stripe.com/bJe7sNcs28dy3ZibPW1VK08", audience: "vendor" },
   gold: { url: "https://buy.stripe.com/14A8wR77IdxScvObPW1VK09", audience: "vendor" },
@@ -44,11 +45,12 @@ export async function GET(request: NextRequest) {
     )
     const now = Date.now()
     const hasVendorPlan = entitlements.some(item =>
-      ["vendor_bronze", "vendor_silver", "vendor_gold"].includes(item.feature) &&
+      ["vendor_bronze", "vendor_silver", "vendor_gold", "vendor_lifetime"].includes(item.feature) &&
       ((item.status === "active" && (!item.current_period_end || Date.parse(item.current_period_end) > now)) ||
         (item.status === "past_due" && Boolean(item.current_period_end) && Date.parse(item.current_period_end!) > now))
     )
-    if (hasVendorPlan) {
+    const hasLifetimePlan = entitlements.some(item => item.feature === "vendor_lifetime" && item.status === "active")
+    if (hasLifetimePlan || (plan !== "lifetime_premier" && hasVendorPlan)) {
       const dashboard = new URL("/vendor-studio", request.url)
       dashboard.searchParams.set("billing", "active")
       return NextResponse.redirect(dashboard, 303)
