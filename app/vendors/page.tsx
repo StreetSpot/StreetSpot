@@ -91,9 +91,9 @@ export default function VendorsPage() {
               <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]">{plan.price}<span className="ml-1 text-sm font-semibold text-[#7a857e]">/ month</span></p>
               <p className="mt-3 min-h-12 text-sm leading-6 text-[#59645f]">{plan.detail}</p>
               <p className="mt-2 text-xs text-[#7a857e]">Billed monthly through secure Stripe checkout.</p>
-              <Link href={`/api/billing/checkout?plan=${plan.id}`} className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${plan.featured ? "bg-[#f06435] text-white hover:brightness-105" : "border border-[#258052]/30 text-[#258052] hover:bg-[#eaf5ed]"}`}>
+              <a href={`/api/billing/checkout?plan=${plan.id}`} className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${plan.featured ? "bg-[#f06435] text-white hover:brightness-105" : "border border-[#258052]/30 text-[#258052] hover:bg-[#eaf5ed]"}`}>
                 Start {plan.name} <ArrowRight className="h-4 w-4" />
-              </Link>
+              </a>
             </article>
           ))}
         </div>
