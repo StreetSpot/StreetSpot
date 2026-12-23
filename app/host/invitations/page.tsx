@@ -476,7 +476,7 @@ export default function PrivateInvitationsPage() {
         <li className="rounded-xl bg-[#fff0e8] p-3"><strong className="block text-[#c6532e]">3. Choose and pay</strong><span className="mt-1 block leading-5 text-slate-600">Select a package and complete secure Stripe checkout. No charge occurs while details are incomplete.</span></li>
         <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">4. Publish and share</strong><span className="mt-1 block leading-5 text-slate-600">Return to StreetSpot, publish the paid event, then copy each guest link and send it yourself.</span></li>
       </ol>
-      <p className="mt-3 text-xs leading-5 text-slate-500">You need a StreetSpot account to save your event and connect the purchase to you. Sign in or create an account when prompted; use the same account after checkout.</p>
+      <p className="mt-3 text-xs leading-5 text-slate-500">You need a StreetSpot account to save your event and connect the purchase to you. <Link href="/account?reason=host-private-event&next=%2Fhost%2Finvitations" className="font-bold text-[#258052] underline underline-offset-2">Sign in or create your free account here</Link>. Use the same account after checkout.</p>
       {Object.keys(checkoutGaps).length > 0 && (
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
           <p className="text-sm font-bold text-amber-950">Before checkout, StreetSpot still needs:</p>
