@@ -107,7 +107,7 @@ export function VendorDashboard({
           fetch("/api/entitlements", { cache: "no-store" }),
         ])
         if (new URLSearchParams(window.location.search).get("billing") === "active") {
-          setToast("You already have an active vendor subscription. No additional charge was started. Contact support to change or cancel the plan.")
+          setToast("You already have active vendor access. No additional charge was started. Contact support to change or cancel the plan.")
         }
         let hasVendorPlan = false
         if (entitlementResponse.ok) {

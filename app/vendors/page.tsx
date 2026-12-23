@@ -77,7 +77,7 @@ export default function VendorsPage() {
           <h2 className="mt-3 text-3xl font-black sm:text-4xl">Pick the vendor tier that fits your business.</h2>
           <p className="mt-3 leading-7 text-[#59645f]">Choose a recurring plan or make a one-time lifetime purchase through secure Stripe checkout. Your purchase is subject to the terms shown during checkout.</p>
         </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (
             <article key={plan.id} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.featured ? "border-[#258052] ring-2 ring-[#258052]/10" : "border-[#e1e5dc]"}`}>
               <div className="flex items-center gap-3">
@@ -86,7 +86,7 @@ export default function VendorsPage() {
                 </span>
                 <div>
                   <h3 className="text-xl font-black">{plan.name}</h3>
-                  <p className="text-xs text-[#7a857e]">Vendor subscription</p>
+                  <p className="text-xs text-[#7a857e]">{plan.id === "lifetime_premier" ? "One-time lifetime purchase" : "Vendor subscription"}</p>
                 </div>
               </div>
               <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]">{plan.price}<span className="ml-1 text-sm font-semibold text-[#7a857e]">{plan.cadence}</span></p>

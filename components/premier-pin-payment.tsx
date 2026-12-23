@@ -63,7 +63,7 @@ export function PremierPinPayment() {
                 {loaded && isActive && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary"><Check className="mr-1 inline h-2.5 w-2.5" />{isLifetime ? "Lifetime Gold Premier" : currentTierData?.name} active</span>}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {!loaded ? "Checking your server-verified subscription…" : isActive && pastDue ? "Payment is past due. Live access continues only through the current paid period." : isActive ? "Your paid visibility benefits are verified by StreetSpot." : "An active paid plan is required to publish a vendor listing live."}
+                {!loaded ? "Checking your server-verified subscription…" : isLifetime ? "Lifetime Gold Premier is active. One-time purchase; no monthly fees." : isActive && pastDue ? "Payment is past due. Live access continues only through the current paid period." : isActive ? "Your paid visibility benefits are verified by StreetSpot." : "An active paid plan is required to publish a vendor listing live."}
               </p>
             </div>
           </div>
@@ -77,7 +77,7 @@ export function PremierPinPayment() {
               <div className="flex items-center gap-3 rounded-lg bg-amber-500/[0.06] px-3.5 py-3 ring-1 ring-amber-500/10">
                 <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
                 <p className="text-xs leading-relaxed text-foreground/80">
-                  {pastDue ? "Your payment is past due. Live access remains during the current paid period; contact support to update billing before it ends." : `Your ${currentTierData?.name} subscription is active. Map priority and premium pin styling are based on server-confirmed billing.`}
+                  {isLifetime ? "Your Lifetime Gold Premier access is permanent. The $149 payment is one-time, with no recurring fee." : pastDue ? "Your payment is past due. Live access remains during the current paid period; contact support to update billing before it ends." : `Your ${currentTierData?.name} subscription is active. Map priority and premium pin styling are based on server-confirmed billing.`}
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-2">
