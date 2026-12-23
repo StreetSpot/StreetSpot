@@ -2,28 +2,37 @@
 
 The website and Android Trusted Web Activity use the same StreetSpot web origin. Paid checkout is routed through `/api/billing/checkout`; customers must be signed in before they are redirected to Stripe. After sign-in, the selected plan is preserved so checkout resumes automatically.
 
-## Current live payment links
+## Current live payment links — verified 2026-12-23
 
-These are the current active Stripe links verified in the StreetSpot live account on 2026-12-21. Each current link redirects to `https://streetspotapp.com/success` after payment.
+These ten active Stripe Payment Links are the links used by the current application checkout route. Amounts and billing intervals were verified against the live Stripe line items.
 
 | Offer | Price | Billing | Stripe Payment Link |
 |---|---:|---|---|
-| Bronze Premier Pin | $9.99 | Monthly | https://buy.stripe.com/7sYdRb77I9hCdzSf281VK07 |
-| Silver Premier Pin | $24.99 | Monthly | https://buy.stripe.com/bJe7sNcs28dy3ZibPW1VK08 |
-| Gold Premier Pin | $49.99 | Monthly | https://buy.stripe.com/14A8wR77IdxScvObPW1VK09 |
-| Street Style Pack | $4.99 | One-time | https://buy.stripe.com/bJe6oJeAa51m9jCaLS1VK04 |
-| Creator Themes | $9.99 | Monthly | https://buy.stripe.com/00wdRb2RsgK4anGbPW1VK05 |
-| Brand Studio | $19.99 | Monthly | https://buy.stripe.com/7sY00lajU2TeeDWcU01VK06 |
-| Private Invitation Hosting | $4.99 | One-time | https://buy.stripe.com/3cI4gBfEegK4cvOcU01VK0a |
-| Hosted Event Package | $14.99 | One-time | https://buy.stripe.com/6oUaEZ1NogK41Ra1bi1VK0b |
-| Signature Event Package | $29.99 | One-time | https://buy.stripe.com/28EdRbbnY65q7bu07e1VK0c |
+| Bronze Premier Pin | $4.99 | Monthly | https://buy.stripe.com/5kQaEZbnY65qgM4cU01VK0d |
+| Silver Premier Pin | $14.99 | Monthly | https://buy.stripe.com/aFa5kF0JkgK4cvO1bi1VK0e |
+| Gold Premier Pin | $29.99 | Monthly | https://buy.stripe.com/6oU7sNdw6ctO2Ve1bi1VK0f |
+| Lifetime Gold Premier | $149.00 | One-time | https://buy.stripe.com/eVqbJ3dw63Xi53m9HO1VK0g |
+| Street Style Pack | $4.99 | One-time | https://buy.stripe.com/14AcN7eAadxSeDW07e1VK0h |
+| Creator Themes | $9.99 | Monthly | https://buy.stripe.com/9B6aEZ3Vw79u1Ra07e1VK0i |
+| Brand Studio | $19.99 | Monthly | https://buy.stripe.com/dRmbJ34ZAdxS7bu07e1VK0j |
+| Private Invitation Hosting | $4.99 | One-time | https://buy.stripe.com/3cIdRb63EalG1Raf281VK0k |
+| Hosted Event Package | $14.99 | One-time | https://buy.stripe.com/fZu6oJajUctO3ZiaLS1VK0l |
+| Signature Event Package | $29.99 | One-time | https://buy.stripe.com/8x200l3Vw51m1Ra8DK1VK0m |
 
 ## Payment fulfillment
 
-The Stripe webhook handler validates Stripe signatures and calls the Supabase `sync_stripe_entitlement` RPC using a shared secret. The RPC exists in the production database and is executable only by `service_role` and `postgres`. The webhook endpoint rejects an invalid signature, confirming the Stripe webhook signing secret is configured.
+The Stripe webhook handler validates Stripe signatures and calls the Supabase `sync_stripe_entitlement` RPC using a shared secret. The production webhook endpoint is enabled. The Supabase RPC is executable by `service_role`, and the pending subscription-state table has the required `service_role` privileges. The ten current Payment Links use Stripe's hosted confirmation page after payment rather than redirecting to StreetSpot's `/success` page. Webhook-confirmed entitlements remain the source of truth. Changing Payment Link after-completion settings requires checking Stripe Tax configuration first.
 
-The live account currently has no successful Checkout Session or paid entitlement rows in the inspected records. Therefore a complete successful-payment-to-entitlement test has not yet been demonstrated. Never grant paid access based on a browser return URL or client-side state alone.
+The live Stripe audit on 2026-12-23 found:
+- 74 recent Checkout Sessions: 1 complete/paid and 73 expired/unpaid.
+- The paid session was a $4.99 one-time Street Style Pack purchase.
+- Stripe returned zero active subscription objects.
+- The corresponding `theme_street_style` entitlement is active in Supabase.
+- The successful event had zero pending webhook deliveries; the current event query returned no undelivered billing events.
+- The returned PaymentIntent was successful. Expired/unpaid sessions are not card declines or revenue.
+
+A successful vendor subscription purchase has not yet been demonstrated. The current checkout links and plan display are now aligned to the live $4.99 / $14.99 / $29.99 vendor pricing.
 
 ## Legacy links
 
-Older payment links remain active in Stripe for backward compatibility but are no longer used by the current checkout route. They have not been deactivated. Stripe's update-payment-link API requires confirmation of StreetSpot's Stripe Tax setup before any live Payment Link settings are changed.
+Stripe currently has 19 active Payment Links. The ten links above are routed by the application. Nine older active links remain in Stripe for backward compatibility and have not been deactivated. The current application checkout route no longer sends customers to those legacy links.

@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 }
 
 const plans = [
-  { id: "bronze", name: "Bronze", price: "$9.99", cadence: "/ month", detail: "For a business starting its live map presence.", features: ["Bronze badge on your live pin", "Priority listing boost", "Basic business analytics"] },
-  { id: "silver", name: "Silver", price: "$24.99", cadence: "/ month", detail: "For vendors who want stronger map visibility and menu promotion.", features: ["Silver badge and glow treatment", "Higher map placement", "Menu highlight", "Customer-favorites boost"] },
-  { id: "gold", name: "Gold", price: "$49.99", cadence: "/ month", detail: "The highest recurring vendor visibility tier.", features: ["Pulsing gold map pin", "Top-of-map placement", "Featured vendor badge", "Priority in search", "Full analytics suite"] },
+  { id: "bronze", name: "Bronze", price: "$4.99", cadence: "/ month", detail: "For a business starting its live map presence.", features: ["Bronze badge on your live pin", "Priority listing boost", "Basic business analytics"] },
+  { id: "silver", name: "Silver", price: "$14.99", cadence: "/ month", detail: "For vendors who want stronger map visibility and menu promotion.", features: ["Silver badge and glow treatment", "Higher map placement", "Menu highlight", "Customer-favorites boost"] },
+  { id: "gold", name: "Gold", price: "$29.99", cadence: "/ month", detail: "The highest recurring vendor visibility tier.", features: ["Pulsing gold map pin", "Top-of-map placement", "Featured vendor badge", "Priority in search", "Full analytics suite"] },
   { id: "lifetime_premier", name: "Lifetime Gold Premier", price: "$149", cadence: "one time", detail: "One payment for lifetime Gold Premier vendor benefits. No monthly fees.", features: ["All Gold visibility benefits", "Lifetime access to Gold tier", "No recurring subscription"], featured: true },
 ]
 
