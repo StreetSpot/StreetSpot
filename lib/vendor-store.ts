@@ -12,6 +12,7 @@ export interface Vendor {
   closingTime: string // HH:mm format
   isLive: boolean
   isPremium: boolean
+  themeKey?: "default" | "street_style" | "creator" | "brand_studio"
   isClaimedCandidate?: boolean
   createdAt: number
 }

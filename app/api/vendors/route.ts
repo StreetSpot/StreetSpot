@@ -17,6 +17,7 @@ interface VendorRow {
   description: string | null
   is_live: boolean
   is_premium: boolean
+  theme_key: "default" | "street_style" | "creator" | "brand_studio"
   closing_time: string
   created_at: string
   vendor_locations: Array<{ latitude: number; longitude: number; is_live: boolean }> | { latitude: number; longitude: number; is_live: boolean } | null
@@ -36,6 +37,7 @@ function toPublicVendor(vendor: VendorRow) {
     closingTime: vendor.closing_time,
     isLive: true,
     isPremium: vendor.is_premium === true,
+    themeKey: vendor.theme_key ?? "default",
     createdAt,
     ...(vendor.seed_id?.startsWith("seed-overture-")
       ? { seedId: vendor.seed_id, source: "Overture Maps Places" }
@@ -49,7 +51,7 @@ function toPublicVendor(vendor: VendorRow) {
 export async function GET() {
   try {
     const rows = await supabaseFetch<VendorRow[]>(
-      "vendors?is_live=eq.true&select=id,seed_id,name,description,is_live,is_premium,closing_time,created_at,vendor_locations(latitude,longitude,is_live)&order=created_at.desc"
+      "vendors?is_live=eq.true&select=id,seed_id,name,description,is_live,is_premium,theme_key,closing_time,created_at,vendor_locations(latitude,longitude,is_live)&order=created_at.desc"
     )
     const vendors = rows.filter((vendor) => vendor.is_live)
       .map(toPublicVendor)
@@ -103,15 +105,17 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ p_name: name, p_description: description, p_category: category, p_lat: lat, p_lng: lng, p_closing_time: closingTime }),
     }, user.accessToken)
     let isPremium = false
+    let themeKey: VendorRow["theme_key"] = "default"
     try {
-      const rows = await supabaseFetch<Array<{ is_premium: boolean }>>(
-        `vendors?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=is_premium&limit=1`, {}, user.accessToken,
+      const rows = await supabaseFetch<Array<{ is_premium: boolean; theme_key: VendorRow["theme_key"] }>>(
+        `vendors?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=is_premium,theme_key&limit=1`, {}, user.accessToken,
       )
       isPremium = rows[0]?.is_premium === true
+      themeKey = rows[0]?.theme_key ?? "default"
     } catch {}
     return Response.json({
       ok: true,
-      vendor: { id, name, description: description || "Street vendor", lat, lng, closingTime, isLive: true, isPremium, createdAt: Date.now() },
+      vendor: { id, name, description: description || "Street vendor", lat, lng, closingTime, isLive: true, isPremium, themeKey, createdAt: Date.now() },
     }, { status: 201, headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     return errorResponse(error)

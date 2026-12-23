@@ -201,6 +201,7 @@ export function VendorDashboard({
         closingTime,
         isLive: true,
         isPremium,
+        themeKey: payload.vendor.themeKey ?? myVendor?.themeKey ?? "default",
         createdAt: typeof payload.vendor.createdAt === "number" ? payload.vendor.createdAt : myVendor?.createdAt ?? Date.now(),
       }
       setVendorId(saved.id)
@@ -270,6 +271,7 @@ export function VendorDashboard({
         closingTime,
         isLive,
         isPremium,
+        themeKey: myVendor?.themeKey ?? "default",
         createdAt: myVendor?.createdAt ?? Date.now(),
       })
       setToast("Business details saved.")

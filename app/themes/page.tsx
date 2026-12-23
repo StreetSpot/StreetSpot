@@ -5,11 +5,11 @@ import { ArrowLeft, Check, Palette, Sparkles, Crown, ShoppingBag, LockKeyhole } 
 
 export const metadata: Metadata = {
   title: "Theme Studio for Local Businesses and Vendors",
-  description: "Customize your StreetSpot business profile, themed icons, and listing style with optional branding upgrades for vendors, food trucks, pop-ups, and local creators.",
+  description: "Choose and apply an available StreetSpot theme to your business listing and live map pin. Optional branding packages for vendors, food trucks, pop-ups, and local creators.",
   alternates: { canonical: "/themes" },
   openGraph: {
     title: "StreetSpot Theme Studio | Customize Your Brand",
-    description: "Choose profile, icon, and listing styles that fit your local business.",
+    description: "Apply an unlocked theme to your business listing and live map pin.",
     url: "https://streetspotapp.com/themes",
     type: "website",
   },
@@ -21,8 +21,8 @@ const offers = [
     name: "Street Style Pack",
     price: "$4.99",
     billing: "one-time",
-    description: "A themed icon, profile logo treatment, and matching listing accents.",
-    features: ["1 theme pack", "Matching app/profile icon treatment", "Theme stays yours after purchase"],
+    description: "Apply the Street Style treatment to your business listing and live map pin.",
+    features: ["Street Style listing and map-pin styling", "Theme preference saved to your account", "One-time purchase with no renewal"],
     icon: ShoppingBag,
     style: "from-orange-500 to-orange-600",
     checkout: "/api/billing/checkout?plan=street_style",
@@ -33,8 +33,8 @@ const offers = [
     name: "Creator Themes",
     price: "$9.99",
     billing: "/month",
-    description: "A rotating collection for vendors, food trucks, pop-ups, and local creators.",
-    features: ["All standard theme packs", "Seasonal theme drops", "Profile and listing styling"],
+    description: "Unlock Street Style and Creator theme choices for your business listing and live map pin.",
+    features: ["Street Style and Creator theme choices", "Saved theme preference across sessions", "Access while your subscription is active"],
     icon: Palette,
     style: "from-emerald-600 to-green-700",
     checkout: "/api/billing/checkout?plan=creator",
@@ -45,8 +45,8 @@ const offers = [
     name: "Brand Studio",
     price: "$19.99",
     billing: "/month",
-    description: "A premium branded look for established businesses and busy vendors.",
-    features: ["All Creator Themes benefits", "Premium logo and cover treatments", "Expanded branded profile options", "New premium designs as released"],
+    description: "Unlock the full Theme Studio selection, including the Brand Studio treatment for your listing and live map pin.",
+    features: ["All Creator theme choices", "Premium Brand Studio listing and map-pin styling", "Saved theme preference across sessions", "Access while your subscription is active"],
     icon: Crown,
     style: "from-orange-600 to-emerald-700",
     checkout: "/api/billing/checkout?plan=brand_studio",
@@ -62,7 +62,7 @@ export default function ThemesPage() {
         <div className="mb-8 max-w-2xl">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold uppercase tracking-wide text-emerald-800"><Sparkles className="h-3.5 w-3.5" /> StreetSpot Theme Studio</div>
           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Make your spot look like yours.</h1>
-          <p className="mt-3 text-base leading-7 text-slate-600">Choose themed icons, logo treatments, profile pages, and listing styles that fit your business. Everyday discovery stays free. Branding upgrades are optional.</p>
+          <p className="mt-3 text-base leading-7 text-slate-600">Choose an unlocked theme for your business listing and live map pin. Your selection is saved to your StreetSpot account and can be applied to your current or future listing. Everyday discovery stays free.</p>
         </div>
 
         <ThemePurchaseAccess />
@@ -82,7 +82,7 @@ export default function ThemesPage() {
                 <p className="mt-2 min-h-[60px] text-sm leading-6 text-slate-600">{offer.description}</p>
                 <div className="my-4 flex items-baseline gap-1"><span className="text-3xl font-black">{offer.price}</span><span className="text-sm text-slate-500">{offer.billing}</span></div>
                 <ul className="mb-6 space-y-2 text-sm text-slate-700">{offer.features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{feature}</li>)}</ul>
-                {offer.checkout ? <a href={offer.checkout} target="_blank" rel="noopener noreferrer" className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${offer.style} px-4 py-3 text-sm font-bold text-white hover:brightness-105`}>Continue to secure checkout <LockKeyhole className="h-4 w-4" /></a> : <div className="mt-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-900">Checkout is not connected yet. This plan will not charge you until its Stripe payment link is configured.</div>}
+                {offer.checkout ? <a href={offer.checkout} className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${offer.style} px-4 py-3 text-sm font-bold text-white hover:brightness-105`}>Continue to secure checkout <LockKeyhole className="h-4 w-4" /></a> : <div className="mt-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-900">Checkout is not connected yet. This plan will not charge you until its Stripe payment link is configured.</div>}
               </div>
             </section>
           })}

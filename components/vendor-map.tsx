@@ -62,7 +62,16 @@ function createVendorIcon(vendor: Vendor) {
   const isPremium = vendor.isPremium
   const countdownLabel = formatCountdownShort(vendor.closingTime)
   const size = isPremium ? 42 : 36
-  const pinColor = closing ? "#f06435" : "#f06435"
+  const themePalette = {
+    default: { pin: "#f06435", border: "#17231f", glow: "rgba(37,128,82,.2)", icon: "#17231f" },
+    street_style: { pin: "#111116", border: "#B6FF38", glow: "rgba(182,255,56,.32)", icon: "#B6FF38" },
+    creator: { pin: "#258052", border: "#f06435", glow: "rgba(37,128,82,.3)", icon: "#ffffff" },
+    brand_studio: { pin: "#ffffff", border: "#258052", glow: "rgba(240,100,53,.28)", icon: "#258052" },
+  } as const
+  const theme = themePalette[vendor.themeKey ?? "default"] ?? themePalette.default
+  const pinColor = closing ? "#f06435" : theme.pin
+  const pinBorder = isPremium && (vendor.themeKey ?? "default") === "default" ? "#f06435" : theme.border
+  const pinGlow = isPremium && (vendor.themeKey ?? "default") === "default" ? "rgba(240,100,53,.3)" : theme.glow
   const countdownColor = closing ? "#f06435" : "#258052"
   const countdownBg = closing ? "rgba(255,230,0,0.18)" : "rgba(37,128,82,0.12)"
   const countdownBorder = closing ? "rgba(255,230,0,0.4)" : "rgba(37,128,82,0.3)"
@@ -74,9 +83,9 @@ function createVendorIcon(vendor: Vendor) {
   const premiumBadge = isPremium
     ? `<div style="position:absolute;top:-7px;right:-7px;width:18px;height:18px;background:linear-gradient(135deg,#f06435,#f06435);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #17231f;z-index:2;"><svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="#17231f" stroke="none"><path d="M2 4l3 12h14l3-12-5 4-5-6-5 6z"/><path d="M5 16v4h14v-4"/></svg></div>`
     : ""
-  const borderStyle = isPremium ? `border:3px solid #f06435;box-shadow:0 0 18px rgba(240,100,53,.28),0 0 34px rgba(240,100,53,.3);` : `border:3px solid #17231f;box-shadow:0 0 15px ${pinColor}99,0 0 28px rgba(37,128,82,.2);`
+  const borderStyle = `border:3px solid ${pinBorder};box-shadow:0 0 18px ${pinGlow},0 0 30px ${pinGlow};`
   return L.divIcon({
-    html: `<div style="position:relative;width:${size}px;height:${size}px;"><div style="width:${size}px;height:${size}px;background:${isPremium ? "linear-gradient(135deg,#f06435,#f06435)" : pinColor};${borderStyle}border-radius:50%;display:flex;align-items:center;justify-content:center;${pinAnimation}"><svg xmlns="http://www.w3.org/2000/svg" width="${isPremium ? 17 : 15}" height="${isPremium ? 17 : 15}" viewBox="0 0 24 24" fill="none" stroke="#17231f" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>${premiumBadge}<div style="position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:${countdownBg};border:1px solid ${countdownBorder};border-radius:4px;padding:1px 6px;white-space:nowrap;font-size:10px;font-weight:700;color:${countdownColor};font-family:monospace;${countdownAnim}">${countdownLabel}</div></div>`,
+    html: `<div style="position:relative;width:${size}px;height:${size}px;"><div style="width:${size}px;height:${size}px;background:${pinColor};${borderStyle}border-radius:50%;display:flex;align-items:center;justify-content:center;${pinAnimation}"><svg xmlns="http://www.w3.org/2000/svg" width="${isPremium ? 17 : 15}" height="${isPremium ? 17 : 15}" viewBox="0 0 24 24" fill="none" stroke="${theme.icon}" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>${premiumBadge}<div style="position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);background:${countdownBg};border:1px solid ${countdownBorder};border-radius:4px;padding:1px 6px;white-space:nowrap;font-size:10px;font-weight:700;color:${countdownColor};font-family:monospace;${countdownAnim}">${countdownLabel}</div></div>`,
     className: "",
     iconSize: [size, size + 22],
     iconAnchor: [size / 2, size / 2],
