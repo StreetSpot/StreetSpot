@@ -14,16 +14,53 @@ const quickQuestions = [
 ]
 
 function getAnswer(question: string) {
-  const q = question.toLowerCase()
-  if (/stripe|payment|paid|billing|subscription|charge|receipt|theme|premium|purchase|refund/.test(q)) return "For payment or subscription issues, keep your Stripe receipt and contact support@streetspotapp.com with the product name and checkout date. StreetSpot must verify payment before activating paid features. This chat cannot see your card details or confirm a charge."
-  if (/claim|vendor|business|listing|ownership/.test(q)) return "Open the business or vendor listing and use its claim option if available. Claims may require review before ownership changes. If the claim button is missing or your claim is stuck, send the listing name and its map area to support@streetspotapp.com."
-  if (/location|map|gps|nearby|position|pin/.test(q)) return "StreetSpot shows available listing coordinates first. Your device location is requested only when you choose a location feature and grant browser permission. Check device location permissions and reload if you chose Block earlier. StreetSpot does not run background GPS tracking."
-  if (/delete|remove|privacy|data|account/.test(q)) return "Use https://streetspotapp.com/delete-account for available browser data cleanup, then contact support@streetspotapp.com for account or server-side deletion help. Clearing browser data does not automatically erase server-side records."
-  if (/event|invite|private|guest|host|booking/.test(q)) return "StreetSpot can help people discover local events and places. Private invite-only event details should be shared only with invited guests. If an invitation or booking is missing, email support@streetspotapp.com with the event name and date."
-  if (/message|chat|spam|contact/.test(q)) return "StreetSpot messaging may require mutual consent before a conversation opens. If a message thread is missing or you see abuse, avoid sharing sensitive information and report the issue to support@streetspotapp.com."
-  if (/logo|icon|theme|brand|image/.test(q)) return "Theme Studio is at https://streetspotapp.com/themes. It lists optional branding offers. Do not pay if Stripe checkout is not available for the offer; paid branding should be enabled only after payment verification."
-  if (/hello|hi\b|help|support/.test(q)) return "I’m StreetSpot’s automated support assistant, available here any time for common questions. I can guide you through listings, location, events, privacy, themes, and payment troubleshooting. For account-specific cases, I’ll point you to the support team."
-  return "I don’t have a verified answer for that yet. The support team can review account-specific issues at support@streetspotapp.com. Include what you were doing, the page or listing name, and any error message. Never send passwords, card numbers, or verification codes."
+  const q = question.toLowerCase().trim()
+  if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(q)) {
+    return "Hello! I can help with vendor listings, claiming a business, live map visibility, events, private invites, themes, account access, and billing. What are you trying to do?"
+  }
+  if (/delete|remove my account|privacy|personal data|erase my data/.test(q)) {
+    return "For account deletion, start at https://streetspotapp.com/delete-account. Browser cleanup does not automatically delete server-side account data. For help with a server-side request, email support@streetspotapp.com. Never send passwords, card numbers, or verification codes."
+  }
+  if (/stripe|payment|paid|billing|subscription|charge|receipt|refund|checkout|invoice|renewal|cancel.{0,20}(plan|subscription)|(?:plan|subscription).{0,20}cancel/.test(q)) {
+    return "For a payment, refund, or subscription issue, keep your Stripe receipt and email support@streetspotapp.com with the product name, checkout date, and the email used at checkout. StreetSpot must verify the transaction before changing paid access. This chat cannot view card details or confirm a charge. Do not email card numbers or security codes."
+  }
+  if (/theme|branding|brand studio|creator theme|street style|logo|colors|font/.test(q)) {
+    return "Theme Studio is available at https://streetspotapp.com/themes. It contains optional branding offers. Choose an offer to see its current details and secure checkout. Paid theme access is enabled only after Stripe payment verification. If a purchased theme is missing, email support@streetspotapp.com with the receipt date and product name."
+  }
+  if (/claim|claiming|vendor|food truck|food-truck|business listing|my listing|ownership/.test(q)) {
+    return "To claim a business, open its StreetSpot listing and use the claim option when available. Complete the requested ownership details and submit it for review. If you cannot find the listing or the claim option, email support@streetspotapp.com with the business name and city. Vendor plans are shown at https://streetspotapp.com/vendors."
+  }
+  if (/live|go live|online status|not showing|not visible|visibility|map pin|pin on map|location|gps|nearby|coordinates|address|hours/.test(q)) {
+    return "StreetSpot uses the listing's saved location and the vendor's live-status controls to show where a business is operating. Check that the listing has the correct address or map pin, current hours, and that live status is enabled. Also check browser location permission if you are using a location-based feature. If the pin is still wrong, email support@streetspotapp.com with the listing name and city."
+  }
+  if (/private event|private invite|invitation|guest list|invite.{0,15}guest|guest.{0,15}invite/.test(q)) {
+    return "Private events are intended for invited guests. Share the event invitation only with the people you want to attend. Guests should use the invitation details to access the event. If an invite or guest-only map pin is missing, email support@streetspotapp.com with the event name and date."
+  }
+  if (/event|host|hosting|yard sale|garage sale|wedding|flea market|market booth/.test(q)) {
+    return "StreetSpot supports local event discovery and paid event-hosting options. Open the event or hosting page to review the current package details before checkout. For a missing event or hosting purchase, email support@streetspotapp.com with the event name, product name, and checkout date."
+  }
+  if (/login|log in|sign in|sign-in|password|account access|can't access|cannot access|verification code/.test(q)) {
+    return "If you cannot sign in, confirm you are using the same email address registered with StreetSpot and retry the sign-in method you originally used. Check your inbox and spam folder for authentication messages. Never share a password or verification code. If access is still blocked, email support@streetspotapp.com with the account email and the error text."
+  }
+  if (/message|messaging|chat with|contact a vendor|spam|abuse|report user/.test(q)) {
+    return "StreetSpot messaging is intended to help people communicate about local listings and activities. Do not share passwords, payment details, or verification codes. If a conversation is missing or you need to report abuse, email support@streetspotapp.com with the relevant listing or conversation details."
+  }
+  if (/favorite|favourite|saved|bookmark|save a vendor/.test(q)) {
+    return "Use the save or favorite control on a listing when it is available. Your saved items help you return to places and vendors you want to follow. If a saved listing disappears, email support@streetspotapp.com with the listing name and the account email."
+  }
+  if (/parking|parking saver|parked|remember where/.test(q)) {
+    return "Parking Saver is designed to help you keep track of a saved parking location. Open the Parking Saver feature, save the location when you park, and return to it when you need to find your vehicle. Check location permission if the saved position is inaccurate."
+  }
+  if (/find|discover|search|near me|nearby vendors|food near|food truck near|what is streetspot|how does streetspot work/.test(q)) {
+    return "StreetSpot helps people discover local vendors, food trucks, pop-ups, events, and businesses. Browse the map and listings, check the location and hours, and open a listing for its available details. Vendor owners can review claiming and paid visibility options at https://streetspotapp.com/vendors."
+  }
+  if (/error|bug|broken|not working|doesn't work|does not work|stuck|crash|blank screen/.test(q)) {
+    return "I can help route a technical issue. Please note the page or feature, what you expected to happen, what actually happened, and any error text. Email those details to support@streetspotapp.com. Do not include passwords, card numbers, or verification codes."
+  }
+  if (/help|support|question/.test(q)) {
+    return "Tell me which part of StreetSpot you need help with: finding a place, claiming a vendor listing, live map visibility, events and invitations, themes, account access, or billing. I can give general steps; account-specific changes must be handled by support@streetspotapp.com."
+  }
+  return "I don't have a verified answer for that question yet, and I don't want to guess. Try rephrasing it with the StreetSpot feature or page name, or email support@streetspotapp.com with your question. Never send passwords, card numbers, or verification codes."
 }
 
 export function SupportChatWidget() {
