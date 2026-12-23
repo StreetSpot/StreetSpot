@@ -10,6 +10,7 @@ type VendorRow = {
   description: string | null
   is_live: boolean
   is_premium: boolean
+  theme_key: "default" | "street_style" | "creator" | "brand_studio"
   seed_id: string | null
   closing_time: string
   created_at: string
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   try {
     const user = await requireUser(request)
     const rows = await supabaseFetch<VendorRow[]>(
-      `vendors?owner_id=eq.${encodeURIComponent(user.id)}&select=id,name,description,is_live,is_premium,seed_id,closing_time,created_at,vendor_locations(latitude,longitude,is_live)&order=created_at.desc&limit=20`,
+      `vendors?owner_id=eq.${encodeURIComponent(user.id)}&select=id,name,description,is_live,is_premium,theme_key,seed_id,closing_time,created_at,vendor_locations(latitude,longitude,is_live)&order=created_at.desc&limit=20`,
       {},
       user.accessToken,
     )
@@ -37,6 +38,7 @@ export async function GET(request: NextRequest) {
         closingTime: row.closing_time,
         isLive: row.is_live && location?.is_live === true,
         isPremium: row.is_premium === true,
+        themeKey: row.theme_key ?? "default",
         isClaimedCandidate: Boolean(row.seed_id),
         createdAt: Date.parse(row.created_at) || Date.now(),
       }

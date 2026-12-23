@@ -21,7 +21,7 @@ export default function PaymentReturnPage() {
   const [features, setFeatures] = useState<string[]>([])
   const [status, setStatus] = useState<"checking" | "active" | "pending" | "signed-out" | "error">("checking")
 
-  const checkStatus = useCallback(async () => {
+  const checkStatus = useCallback(async (): Promise<"active" | "pending" | "signed-out" | "error"> => {
     setStatus("checking")
     try {
       let response = await fetch("/api/entitlements", { cache: "no-store" })
@@ -31,11 +31,11 @@ export default function PaymentReturnPage() {
       }
       if (response.status === 401) {
         setStatus("signed-out")
-        return
+        return "signed-out"
       }
       if (!response.ok) {
         setStatus("error")
-        return
+        return "error"
       }
       const result = await response.json() as { activeFeatures?: string[] }
       const active = Array.isArray(result.activeFeatures) ? [...result.activeFeatures] : []
@@ -65,14 +65,37 @@ export default function PaymentReturnPage() {
       }
       const uniqueActive = [...new Set(active)]
       setFeatures(uniqueActive)
-      setStatus(uniqueActive.length ? "active" : "pending")
+      const nextStatus = uniqueActive.length ? "active" : "pending"
+      setStatus(nextStatus)
+      return nextStatus
     } catch {
       setStatus("error")
+      return "error"
     }
   }, [])
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch authoritative payment state on page mount.
-  useEffect(() => { void checkStatus() }, [checkStatus])
+  // Stripe webhooks can arrive just after the customer returns. Recheck briefly rather than
+  // making the customer discover the manual refresh button while the entitlement is syncing.
+  useEffect(() => {
+    let cancelled = false
+    let timer: number | undefined
+    async function verifyPurchase() {
+      for (let attempt = 0; attempt < 8 && !cancelled; attempt += 1) {
+        const result = await checkStatus()
+        if (result === "active" || result === "signed-out") return
+        if (attempt < 7) {
+          await new Promise<void>(resolve => {
+            timer = window.setTimeout(resolve, 1500)
+          })
+        }
+      }
+    }
+    void verifyPurchase()
+    return () => {
+      cancelled = true
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [checkStatus])
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-12 text-center">
@@ -89,8 +112,8 @@ export default function PaymentReturnPage() {
           </ul>
         </div>
       )}
-      {status === "pending" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">No active purchase has arrived yet. Stripe confirmation can take a moment. This page never activates paid access based on the return URL alone.</p>}
-      {status === "signed-out" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">Sign in with the same StreetSpot account you used at checkout to view your purchase status.</p>}
+      {status === "pending" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">StreetSpot has not received the confirmed purchase yet. We checked automatically for several seconds. You can check again below; do not pay a second time while a completed Stripe payment is being matched.</p>}
+      {status === "signed-out" && <div className="mt-3 max-w-md text-sm leading-6 text-muted-foreground"><p>Sign in with the same StreetSpot account you used at checkout to view your purchase status.</p><Link href="/account?next=%2Fsuccess" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground">Sign in / Create account and return here</Link></div>}
       {status === "error" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">The purchase status service is temporarily unavailable. Your payment receipt remains the source of truth until the server can verify the event.</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button onClick={() => void checkStatus()} disabled={status === "checking"} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"><RefreshCw className="h-4 w-4" />Check status</button>
