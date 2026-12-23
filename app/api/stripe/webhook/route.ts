@@ -13,6 +13,7 @@ type StripeEvent = {
 
 const knownPaymentLinks: Record<string, string> = {
   // Current and legacy StreetSpot live Payment Links, verified against Stripe on 2026-12-21.
+  plink_1UcN3URqYQhupz6B5dZPsOb4: "vendor_lifetime",
   plink_1UcN3PRqYQhupz6Byforpvbi: "vendor_bronze",
   plink_1UcN3RRqYQhupz6BWt85aGoG: "vendor_silver",
   plink_1UcN3TRqYQhupz6BPDSYgas7: "vendor_gold",
@@ -149,6 +150,7 @@ async function sync(payload: Record<string, unknown>) {
       p_customer_id: payload.customerId ?? null,
       p_subscription_id: payload.subscriptionId ?? null,
       p_period_end: payload.periodEnd ?? null,
+      p_payment_intent_id: payload.paymentIntentId ?? null,
     }),
   })
 }
@@ -193,6 +195,8 @@ export async function POST(request: NextRequest) {
         } else {
           await recordEventPurchase(event.id, object, reference.userId, reference.eventId, feature)
         }
+      } else if (feature === "vendor_lifetime" && mode !== "payment") {
+        await sync({ eventId: event.id, action: "ignore" })
       } else {
         await sync({
           eventId: event.id,
@@ -202,6 +206,7 @@ export async function POST(request: NextRequest) {
           status: "active",
           customerId: objectId(object.customer),
           subscriptionId: mode === "subscription" ? objectId(object.subscription) : null,
+          paymentIntentId: mode === "payment" ? objectId(object.payment_intent) : null,
         })
       }
     } else if (
@@ -244,6 +249,7 @@ export async function POST(request: NextRequest) {
       const shouldRevoke = event.type === "charge.dispute.created" || object.refunded === true
       if (paymentIntentId && shouldRevoke) {
         const status = event.type === "charge.dispute.created" ? "disputed" : "refunded"
+        await sync({ eventId: event.id, action: "revoke_payment", paymentIntentId, status })
         const affected = await supabaseServiceFetch<Array<{ event_id: string }>>(
           `event_hosting_purchases?stripe_payment_intent_id=eq.${encodeURIComponent(paymentIntentId)}&status=eq.paid`,
           {

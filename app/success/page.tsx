@@ -8,6 +8,7 @@ const featureLabels: Record<string, string> = {
   vendor_bronze: "StreetSpot Bronze Vendor",
   vendor_silver: "StreetSpot Silver Vendor",
   vendor_gold: "StreetSpot Gold Vendor",
+  vendor_lifetime: "StreetSpot Lifetime Gold Premier",
   theme_street_style: "Street Style Pack",
   theme_creator: "Creator Themes",
   theme_brand_studio: "Brand Studio",

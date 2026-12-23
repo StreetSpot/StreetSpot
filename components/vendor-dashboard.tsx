@@ -107,12 +107,12 @@ export function VendorDashboard({
           fetch("/api/entitlements", { cache: "no-store" }),
         ])
         if (new URLSearchParams(window.location.search).get("billing") === "active") {
-          setToast("You already have an active vendor subscription. No additional charge was started. Contact support to change or cancel the plan.")
+          setToast("You already have active vendor access. No additional charge was started. Contact support to change or cancel the plan.")
         }
         let hasVendorPlan = false
         if (entitlementResponse.ok) {
           const entitlementPayload = await entitlementResponse.json() as { activeFeatures?: string[] }
-          hasVendorPlan = Array.isArray(entitlementPayload.activeFeatures) && entitlementPayload.activeFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold"].includes(feature))
+          hasVendorPlan = Array.isArray(entitlementPayload.activeFeatures) && entitlementPayload.activeFeatures.some(feature => ["vendor_bronze", "vendor_silver", "vendor_gold", "vendor_lifetime"].includes(feature))
           if (!cancelled) setIsPremium(hasVendorPlan)
         }
         if (!response.ok) return
