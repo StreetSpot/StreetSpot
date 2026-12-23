@@ -27,10 +27,10 @@ function getAnswer(question: string) {
   if (/theme|branding|brand studio|creator theme|street style|logo|colors|font/.test(q)) {
     return "Theme Studio is available at https://streetspotapp.com/themes. It contains optional branding offers. Choose an offer to see its current details and secure checkout. Paid theme access is enabled only after Stripe payment verification. If a purchased theme is missing, email support@streetspotapp.com with the receipt date and product name."
   }
-  if (/claim|claiming|vendor|food truck|food-truck|business listing|my listing|ownership/.test(q)) {
+  if (/claim|claiming|vendor|business listing|my listing|ownership/.test(q)) {
     return "To claim a business, open its StreetSpot listing and use the claim option when available. Complete the requested ownership details and submit it for review. If you cannot find the listing or the claim option, email support@streetspotapp.com with the business name and city. Vendor plans are shown at https://streetspotapp.com/vendors."
   }
-  if (/live|go live|online status|not showing|not visible|visibility|map pin|pin on map|location|gps|nearby|coordinates|address|hours/.test(q)) {
+  if (/live|go live|online status|not showing|not visible|visibility|map pin|pin on map|location|gps|coordinates|address|hours/.test(q)) {
     return "StreetSpot uses the listing's saved location and the vendor's live-status controls to show where a business is operating. Check that the listing has the correct address or map pin, current hours, and that live status is enabled. Also check browser location permission if you are using a location-based feature. If the pin is still wrong, email support@streetspotapp.com with the listing name and city."
   }
   if (/private event|private invite|invitation|guest list|invite.{0,15}guest|guest.{0,15}invite/.test(q)) {
@@ -51,7 +51,7 @@ function getAnswer(question: string) {
   if (/parking|parking saver|parked|remember where/.test(q)) {
     return "Parking Saver is designed to help you keep track of a saved parking location. Open the Parking Saver feature, save the location when you park, and return to it when you need to find your vehicle. Check location permission if the saved position is inaccurate."
   }
-  if (/find|discover|search|near me|nearby vendors|food near|food truck near|what is streetspot|how does streetspot work/.test(q)) {
+  if (/find|discover|search|near me|nearby|food near|food truck|food-truck|what is streetspot|how does streetspot work/.test(q)) {
     return "StreetSpot helps people discover local vendors, food trucks, pop-ups, events, and businesses. Browse the map and listings, check the location and hours, and open a listing for its available details. Vendor owners can review claiming and paid visibility options at https://streetspotapp.com/vendors."
   }
   if (/error|bug|broken|not working|doesn't work|does not work|stuck|crash|blank screen/.test(q)) {
