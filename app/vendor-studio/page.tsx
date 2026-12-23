@@ -1,18 +1,130 @@
-﻿"use client"
+"use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
-import { ArrowLeft, BellRing, Facebook, Instagram, Link2, Megaphone, Send, ShieldCheck, Store, Youtube } from "lucide-react"
+import { useEffect, useState } from "react"
+import { ArrowLeft, CheckCircle2, CircleHelp, LockKeyhole, Store } from "lucide-react"
+import { VendorDashboard } from "@/components/vendor-dashboard"
 
-const socials = [{key:"instagram",label:"Instagram",icon:Instagram,placeholder:"https://instagram.com/yourbusiness"},{key:"facebook",label:"Facebook",icon:Facebook,placeholder:"https://facebook.com/yourbusiness"},{key:"youtube",label:"YouTube",icon:Youtube,placeholder:"https://youtube.com/@yourbusiness"},{key:"website",label:"Website / other",icon:Link2,placeholder:"https://yourbusiness.com"}] as const
-export default function VendorStudioPage(){
- const [name,setName]=useState(""); const [links,setLinks]=useState<Record<string,string>>({}); const [kind,setKind]=useState("New location"); const [headline,setHeadline]=useState(""); const [details,setDetails]=useState(""); const [deal,setDeal]=useState(""); const [notice,setNotice]=useState("");
- const [claimed,setClaimed]=useState(false); const [paid,setPaid]=useState(false); const [live,setLive]=useState(false);
- const eligible=useMemo(()=>claimed&&paid&&live,[claimed,paid,live]);
- function saveDraft(){localStorage.setItem("streetspot_vendor_update_draft",JSON.stringify({name,links,kind,headline,details,deal,updatedAt:new Date().toISOString()}));setNotice("Update saved as a private draft on this device. It has not been published or sent to followers.")}
- async function share(){const text=[`${name||"Local business"}: ${headline||kind}`,details,deal?`Deal: ${deal}`:"", "Find local spots on https://streetspotapp.com"].filter(Boolean).join("\n");try{if(navigator.share){await navigator.share({title:headline||kind,text});setNotice("Share sheet opened. Posting depends on the social app you choose.")}else{await navigator.clipboard.writeText(text);setNotice("Update text copied. Paste it into your social platforms to publish.")}}catch(e){if(e instanceof Error&&e.name==="AbortError")return;setNotice("Could not open sharing. Copy the update text manually.")}}
- return <main className="min-h-dvh bg-[#f6f7f2] px-4 py-8 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl"><Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft className="h-4 w-4"/> Back to StreetSpot</Link><div className="mb-8 flex items-start gap-3"><div className="rounded-2xl bg-slate-900 p-3 text-[#B6FF38]"><Store className="h-6 w-6"/></div><div><p className="text-xs font-bold uppercase tracking-[.2em] text-slate-500">Vendor Studio</p><h1 className="mt-1 text-3xl font-black sm:text-4xl">Your spot. Your socials. Your followers.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Manage profile links and prepare live-location, specialty, and deal updates. Customers should only receive updates from vendors they favorited after those listings are claimed, paid, and live.</p></div></div>
- <div className="grid gap-6 lg:grid-cols-2"><section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><h2 className="text-lg font-extrabold">Business profile and social links</h2><label className="block text-sm font-semibold">Business name<input value={name} onChange={e=>setName(e.target.value)} placeholder="Your claimed business name" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3" maxLength={100}/></label>{socials.map(s=>{const Icon=s.icon;return <label key={s.key} className="block text-sm font-semibold"><span className="flex items-center gap-2"><Icon className="h-4 w-4"/>{s.label}</span><input value={links[s.key]||""} onChange={e=>setLinks(v=>({...v,[s.key]:e.target.value}))} placeholder={s.placeholder} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3 font-normal" maxLength={300}/></label>})}<button onClick={saveDraft} className="min-h-11 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white">Save profile/update draft</button></section>
- <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center gap-2"><Megaphone className="h-5 w-5 text-emerald-700"/><h2 className="text-lg font-extrabold">Create a vendor update</h2></div><label className="block text-sm font-semibold">Update type<select value={kind} onChange={e=>setKind(e.target.value)} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3">{["New location","Specialty / menu update","Limited-time deal","Event appearance","Hours or status update"].map(v=><option key={v}>{v}</option>)}</select></label><label className="block text-sm font-semibold">Headline<input value={headline} onChange={e=>setHeadline(e.target.value)} placeholder="e.g. We’re at the Saturday market!" maxLength={120} className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3"/></label><label className="block text-sm font-semibold">Details<textarea value={details} onChange={e=>setDetails(e.target.value)} rows={4} maxLength={1000} placeholder="New market, specialty, schedule, or what changed..." className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2"/></label><label className="block text-sm font-semibold">Deal / special (optional)<input value={deal} onChange={e=>setDeal(e.target.value)} maxLength={200} placeholder="e.g. $2 off lunch combo until 2 PM" className="mt-1.5 h-11 w-full rounded-xl border border-slate-200 px-3"/></label><div className="rounded-xl bg-slate-50 p-4"><p className="font-bold">{headline||kind}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{details||"Your update preview appears here."}</p>{deal&&<p className="mt-2 font-semibold text-emerald-800">Special: {deal}</p>}<p className="mt-3 text-xs text-slate-500">Prepared for StreetSpot followers and your social channels.</p></div><div className="flex flex-wrap gap-3"><button onClick={saveDraft} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold">Save draft</button><button onClick={share} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white"><Send className="h-4 w-4"/> Share / copy update</button></div>{notice&&<p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-5">{notice}</p>}</section></div>
- <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"><div className="flex items-start gap-3"><BellRing className="mt-0.5 h-5 w-5 shrink-0 text-emerald-800"/><div><h2 className="font-extrabold text-emerald-950">Follower alerts: safety rule</h2><p className="mt-1 text-sm leading-6 text-emerald-900">{eligible?"Preview checks selected. These are not server-verified account states.":"Follower notifications stay off until the listing is claimed, its paid subscription is verified, and the vendor is live."} This page saves drafts and opens the device sharing sheet; it does not auto-post to social platforms or send push notifications. Production eligibility must be checked against trusted database and Stripe records.</p><div className="mt-3 flex flex-wrap gap-4 text-sm">{[{key:"claimed",value:claimed,setValue:setClaimed,label:"Claimed"},{key:"paid",value:paid,setValue:setPaid,label:"Paid subscription"},{key:"live",value:live,setValue:setLive,label:"Live"}].map(item=><label key={item.key} className="flex items-center gap-2"><input type="checkbox" checked={item.value} onChange={e=>item.setValue(e.target.checked)} className="accent-emerald-700"/>{item.label} <span className="text-xs text-slate-500">(preview only)</span></label>)}</div><p className="mt-3 flex items-center gap-2 text-xs text-emerald-900"><ShieldCheck className="h-4 w-4"/> Social publishing and push notifications require approved provider APIs and an authenticated backend.</p></div></div></section></div></main>
+type AccessState = "loading" | "signed-out" | "ready" | "error"
+
+const vendorFeatures = ["vendor_bronze", "vendor_silver", "vendor_gold", "vendor_lifetime"]
+const featureNames: Record<string, string> = {
+  vendor_bronze: "Bronze Vendor",
+  vendor_silver: "Silver Vendor",
+  vendor_gold: "Gold Vendor",
+  vendor_lifetime: "Lifetime Gold Premier",
+}
+
+export default function VendorStudioPage() {
+  const [access, setAccess] = useState<AccessState>("loading")
+  const [email, setEmail] = useState("")
+  const [features, setFeatures] = useState<string[]>([])
+  const [businessName, setBusinessName] = useState("")
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        let auth = await fetch("/api/auth/me", { cache: "no-store" })
+        if (auth.status === 401) {
+          const refresh = await fetch("/api/auth/refresh", { method: "POST", cache: "no-store" })
+          if (refresh.ok) auth = await fetch("/api/auth/me", { cache: "no-store" })
+        }
+        if (auth.status === 401) {
+          if (!cancelled) setAccess("signed-out")
+          return
+        }
+        if (!auth.ok) throw new Error("Account verification failed.")
+        const authResult = await auth.json() as { user?: { email?: string } }
+        const entitlementResponse = await fetch("/api/entitlements", { cache: "no-store" })
+        if (!entitlementResponse.ok) throw new Error("Purchase access could not be checked.")
+        const entitlementResult = await entitlementResponse.json() as { activeFeatures?: string[] }
+        if (cancelled) return
+        setEmail(authResult.user?.email ?? "")
+        setFeatures(Array.isArray(entitlementResult.activeFeatures)
+          ? entitlementResult.activeFeatures.filter(feature => vendorFeatures.includes(feature))
+          : [])
+        try {
+          setBusinessName(window.localStorage.getItem("streetspot_business_name") ?? "")
+        } catch {
+          setBusinessName("")
+        }
+        setAccess("ready")
+      } catch {
+        if (!cancelled) setAccess("error")
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [])
+
+  function saveBusinessName() {
+    const name = businessName.trim().slice(0, 100)
+    setBusinessName(name)
+    try { window.localStorage.setItem("streetspot_business_name", name) } catch { /* dashboard remains usable for this session */ }
+  }
+
+  const activeFeature = features.includes("vendor_lifetime")
+    ? "vendor_lifetime"
+    : ["vendor_gold", "vendor_silver", "vendor_bronze"].find(feature => features.includes(feature)) ?? ""
+
+  return (
+    <main className="min-h-dvh bg-[#f6f7f2] px-4 py-8 text-slate-900 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft className="h-4 w-4" /> Back to StreetSpot</Link>
+        <div className="mb-6 flex items-start gap-3">
+          <span className="rounded-2xl bg-white p-3 text-[#258052] shadow-sm"><Store className="h-6 w-6" /></span>
+          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#258052]">StreetSpot Vendor Studio</p><h1 className="mt-1 text-3xl font-black">Your purchase. Your business. Your dashboard.</h1><p className="mt-2 text-sm leading-6 text-slate-600">Sign in with the same account used at checkout. Your verified vendor plan and business tools appear here.</p></div>
+        </div>
+
+        {access === "loading" && <p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm">Checking your StreetSpot account and purchase access…</p>}
+        {access === "signed-out" && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 className="text-xl font-extrabold">Sign in to access your purchase</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Use the same email address you used at Stripe checkout. If you do not have an account yet, choose Create account. After sign-in, StreetSpot will return you to this dashboard.</p>
+            <Link href="/account?next=%2Fvendor-studio" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#258052] px-5 py-3 text-sm font-bold text-white">Sign in / Create account</Link>
+          </section>
+        )}
+        {access === "error" && (
+          <section role="alert" className="rounded-2xl border border-amber-200 bg-white p-6">
+            <h2 className="font-extrabold">We could not verify your account access</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">No new payment is needed to check access. Refresh this page. If the problem continues, email support@streetspotapp.com with your Stripe receipt and the email address on your StreetSpot account.</p>
+            <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">Retry access check</button>
+          </section>
+        )}
+        {access === "ready" && (
+          <>
+            <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Signed in as</p><p className="font-semibold">{email || "Your StreetSpot account"}</p></div>
+                {activeFeature ? <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4" /> {featureNames[activeFeature]} active</span> : <span className="rounded-full bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">No active vendor plan found</span>}
+              </div>
+              {activeFeature ? (
+                <p className="mt-3 text-sm leading-6 text-slate-600">Your paid vendor access is confirmed. Next: claim or create your business listing, complete its description, set your location, and use Go Live to publish it on the map.</p>
+              ) : (
+                <p className="mt-3 text-sm leading-6 text-slate-600">You can review and prepare your business listing here. A paid vendor plan is required before the listing can go live. If you already paid, do not purchase again—contact support with your receipt so the payment can be matched to this account.</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold text-[#258052]">
+                <Link href="/vendors#vendor-plans" className="underline underline-offset-4">Compare vendor plans</Link>
+                <Link href="/support" className="underline underline-offset-4">Get purchase help</Link>
+              </div>
+            </section>
+            <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
+              <label className="block text-sm font-bold">Business name <span className="font-normal text-slate-500">(used for your listing)</span>
+                <input value={businessName} onChange={event => setBusinessName(event.target.value)} onBlur={saveBusinessName} maxLength={100} placeholder="Enter the business you own or are authorized to represent" className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal" />
+              </label>
+              <p className="mt-2 text-xs leading-5 text-slate-500">You can also claim an existing business from the list below. Do not create a duplicate listing if your business is already listed.</p>
+            </section>
+            {businessName.trim() ? <VendorDashboard businessName={businessName.trim()} /> : (
+              <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-5 text-sm leading-6 text-slate-600">
+                Enter your business name above to open the vendor tools, or use the claim-a-business list after choosing a name.
+              </section>
+            )}
+          </>
+        )}
+        <p className="mt-6 flex items-center gap-2 text-xs leading-5 text-slate-500"><LockKeyhole className="h-4 w-4 shrink-0" /> StreetSpot verifies paid access on the server. Never send your card number or password to support.</p>
+        <p className="mt-2 text-xs text-slate-500"><CircleHelp className="mr-1 inline h-3.5 w-3.5" /> Need help? support@streetspotapp.com</p>
+      </div>
+    </main>
+  )
 }

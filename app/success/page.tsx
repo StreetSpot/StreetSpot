@@ -94,7 +94,9 @@ export default function PaymentReturnPage() {
       {status === "error" && <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground">The purchase status service is temporarily unavailable. Your payment receipt remains the source of truth until the server can verify the event.</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <button onClick={() => void checkStatus()} disabled={status === "checking"} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"><RefreshCw className="h-4 w-4" />Check status</button>
-        <Link href="/host/invitations" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Finish event setup</Link>
+        {features.some(feature => feature.startsWith("event_hosting_")) && <Link href="/host/invitations" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Continue event setup</Link>}
+        {features.some(feature => feature.startsWith("vendor_")) && <Link href="/vendor-studio" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Open Vendor Studio</Link>}
+        {features.some(feature => feature.startsWith("theme_")) && <Link href="/themes" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Open Theme Studio</Link>}
         <Link href="/" className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground">Back to StreetSpot</Link>
         <Link href="/support" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground"><CircleHelp className="h-4 w-4" />Support</Link>
       </div>

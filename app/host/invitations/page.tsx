@@ -467,7 +467,23 @@ export default function PrivateInvitationsPage() {
 
   return <main className="min-h-dvh bg-[#f6f7f2] px-4 py-8 text-slate-900 sm:px-6"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft className="h-4 w-4"/> Back to StreetSpot</Link>
-    <div className="mb-8 flex items-start gap-3"><div className="rounded-2xl bg-slate-900 p-3 text-[#258052]"><LockKeyhole className="h-6 w-6"/></div><div><p className="text-xs font-bold uppercase tracking-[.2em] text-slate-500">Private Host Studio</p><h1 className="mt-1 text-3xl font-black sm:text-4xl">Invitations that stay in your circle.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Design wedding, graduation, birthday, family, and private-party invitations with guest names and a chosen look. Private pins must never be publicly listed.</p></div></div>
+    <div className="mb-6 flex items-start gap-3"><div className="rounded-2xl bg-slate-900 p-3 text-[#258052]"><LockKeyhole className="h-6 w-6"/></div><div><p className="text-xs font-bold uppercase tracking-[.2em] text-slate-500">Private Host Studio</p><h1 className="mt-1 text-3xl font-black sm:text-4xl">Invitations that stay in your circle.</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Build a private event in four guided steps. Your venue and guest list stay private; no public event pin is created.</p></div></div>
+    <section aria-label="How private event hosting works" className="mb-6 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
+      <h2 className="font-extrabold">How to host your event</h2>
+      <ol className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">1. Add details</strong><span className="mt-1 block leading-5 text-slate-600">Occasion, title, host, future date, venue, and a confirmed private map pin.</span></li>
+        <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">2. Add guests</strong><span className="mt-1 block leading-5 text-slate-600">Enter valid email addresses. Guest limits depend on your package.</span></li>
+        <li className="rounded-xl bg-[#fff0e8] p-3"><strong className="block text-[#c6532e]">3. Choose and pay</strong><span className="mt-1 block leading-5 text-slate-600">Select a package and complete secure Stripe checkout. No charge occurs while details are incomplete.</span></li>
+        <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">4. Publish and share</strong><span className="mt-1 block leading-5 text-slate-600">Return to StreetSpot, publish the paid event, then copy each guest link and send it yourself.</span></li>
+      </ol>
+      <p className="mt-3 text-xs leading-5 text-slate-500">You need a StreetSpot account to save your event and connect the purchase to you. Sign in or create an account when prompted; use the same account after checkout.</p>
+      {Object.keys(checkoutGaps).length > 0 && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
+          <p className="text-sm font-bold text-amber-950">Before checkout, StreetSpot still needs:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900">{Object.values(checkoutGaps).map(item => <li key={item}>{item}</li>)}</ul>
+        </div>
+      )}
+    </section>
     <div className="grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
       <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center gap-2"><PartyPopper className="h-5 w-5 text-fuchsia-700"/><h2 id="invitation-creator" className="text-lg font-extrabold">Invitation creator</h2></div>
         <div className="grid gap-4 sm:grid-cols-2">

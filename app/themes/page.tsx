@@ -1,5 +1,6 @@
 ﻿import type { Metadata } from "next"
 import Link from "next/link"
+import { ThemePurchaseAccess } from "@/components/theme-purchase-access"
 import { ArrowLeft, Check, Palette, Sparkles, Crown, ShoppingBag, LockKeyhole } from "lucide-react"
 
 export const metadata: Metadata = {
@@ -63,6 +64,8 @@ export default function ThemesPage() {
           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Make your spot look like yours.</h1>
           <p className="mt-3 text-base leading-7 text-slate-600">Choose themed icons, logo treatments, profile pages, and listing styles that fit your business. Everyday discovery stays free. Branding upgrades are optional.</p>
         </div>
+
+        <ThemePurchaseAccess />
 
         <div className="grid gap-4 md:grid-cols-3">
           {offers.map((offer) => {
