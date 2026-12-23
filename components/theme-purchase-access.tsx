@@ -107,7 +107,7 @@ export function ThemePurchaseAccess() {
           )}
           <div className="mt-4 rounded-xl border border-slate-200 p-4">
             <div className="flex items-center gap-2"><Palette className="h-4 w-4 text-[#258052]" /><h3 className="font-bold">Apply a business theme</h3></div>
-            <p className="mt-1 text-sm leading-5 text-slate-600">Choose an unlocked theme and save it. StreetSpot applies it to your current listing and remembers it for a new listing you publish later.</p>
+            <p className="mt-1 text-sm leading-5 text-slate-600">Choose an unlocked theme and save it. StreetSpot applies it to your current listing or remembers it for a new listing. A Theme Studio purchase does not include a vendor subscription or create a business listing.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {themeOptions.map(option => {
                 const available = unlocked.has(option.key)
@@ -123,8 +123,11 @@ export function ThemePurchaseAccess() {
             </div>
             <button type="button" onClick={() => void saveTheme()} disabled={saving || !unlocked.has(selectedTheme)} className="mt-4 min-h-11 rounded-xl bg-[#258052] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{saving ? "Saving theme…" : "Save and apply theme"}</button>
             {message && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm leading-5 text-emerald-900">{message}</p>}
-            <p className="mt-3 text-xs leading-5 text-slate-500">{vendorCount > 0 ? "Your theme will be applied to your existing business listing." : "No business listing is linked yet. Your choice is saved to your account and will apply when you publish your first listing."}</p>
-            <Link href="/vendor-studio" className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800">Open Vendor Studio</Link>
+            <p className="mt-3 text-xs leading-5 text-slate-500">{vendorCount > 0 ? "Your theme is applied to your existing business listing." : "No business listing is linked yet. Your choice is saved to your account and will apply when you create or claim a listing. Publishing a live map pin requires an active vendor plan."}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/vendor-studio" className="inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800">Open Vendor Studio</Link>
+              <Link href="/vendors" className="inline-flex min-h-10 items-center rounded-xl bg-[#258052] px-4 py-2 text-sm font-bold text-white">View vendor plans</Link>
+            </div>
           </div>
         </>
       )}
