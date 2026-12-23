@@ -156,8 +156,11 @@ async function sync(payload: Record<string, unknown>) {
 export async function POST(request: NextRequest) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
   const signature = request.headers.get("stripe-signature")
-  if (!webhookSecret || !signature) {
+  if (!webhookSecret) {
     return NextResponse.json({ ok: false, error: "Webhook configuration is missing." }, { status: 503 })
+  }
+  if (!signature) {
+    return NextResponse.json({ ok: false, error: "Stripe signature header is missing." }, { status: 400 })
   }
 
   const rawBody = await request.text()
