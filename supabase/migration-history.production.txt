@@ -1,4 +1,4 @@
-# Production migration versions verified against Supabase project cdmxgadatzkbqcphkhqv on 2026-12-16.
+# Production migration versions verified against Supabase project cdmxgadatzkbqcphkhqv on 2026-12-23.
 20260929085444
 20261008084554
 20261008085043
@@ -34,3 +34,4 @@
 20261210232740
 20261216104419
 20261216104422
+20261223171028
