@@ -16,10 +16,17 @@ for (const path of ["/agents", "/agents/advertising-search-analyst"]) {
   const page = await fetch(`${base}${path}`, { redirect: "manual" })
   check(`Unauthenticated ${path} redirects to operator sign-in`, page.status >= 300 && page.status < 400 && (page.headers.get("location") || "").includes("/agents/login"))
 }
-for (const path of ["/host/invitations", "/vendor-studio"]) {
-  const page = await fetch(`${base}${path}`, { redirect: "manual" })
-  check(`Unauthenticated ${path} redirects to account sign-in`, page.status >= 300 && page.status < 400 && (page.headers.get("location") || "").includes("/account"))
-}
+
+const hostInvitationsPage = await fetch(`${base}/host/invitations`, { redirect: "manual" })
+check("Public Host Studio invitation page is accessible", hostInvitationsPage.status === 200)
+
+const vendorStudioPage = await fetch(`${base}/vendor-studio`, { redirect: "manual" })
+check(
+  "Unauthenticated vendor studio redirects to account sign-in",
+  vendorStudioPage.status >= 300 &&
+    vendorStudioPage.status < 400 &&
+    (vendorStudioPage.headers.get("location") || "").includes("/account"),
+)
 
 const apiUnauth = await fetch(`${base}/api/agents/advertising-search-analyst`, {
   method: "POST",
@@ -27,6 +34,9 @@ const apiUnauth = await fetch(`${base}/api/agents/advertising-search-analyst`, {
   body: JSON.stringify({ business: "StreetSpot" }),
 })
 check("Unauthenticated agent API is rejected", apiUnauth.status === 401)
+
+const privateEventsUnauth = await fetch(`${base}/api/private-events`, { cache: "no-store" })
+check("Private event records require an authenticated account", privateEventsUnauth.status === 401)
 
 const accountPage = await fetch(`${base}/account`, { redirect: "manual" })
 const accountHtml = await accountPage.text()
