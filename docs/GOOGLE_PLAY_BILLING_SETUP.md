@@ -27,6 +27,8 @@ Create the following products in Play Console. Product IDs are permanent after c
 
 The client fetches localized Play product details and prices with `getDetails()`; the static website price is not used to calculate Android charges. Google Play determines the charged price from the Console product.
 
+**Pricing reconciliation warning (verified 2026-12-29):** Production `/vendors` and `app/api/billing/checkout/route.ts` currently display and route Bronze/Silver/Gold to active Stripe links at $4.99/$14.99/$29.99 per month, plus the $149 lifetime link. Stripe also has nine additional active links not referenced by the current production checkout route; their vendor tiers are $9.99/$24.99/$49.99, while their theme/event amounts match the current production packages. Do not create Play Console products or change links/prices until the owner confirms which vendor price schedule is intended.
+
 ## Android TWA wrapper change (manual; source is not in this repository)
 
 The repository contains the PWA and Digital Asset Links, but no Android Studio/Bubblewrap project or `twa-manifest.json`. Therefore the Play Billing capability cannot be enabled or rebuilt from this repository.
@@ -80,7 +82,7 @@ Set these in **Vercel > Project > Settings > Environment Variables**. Never put 
 
 The legacy `ANDROID_PUBLISHER_SERVICE_ACCOUNT_JSON` name is accepted as a compatibility fallback; use `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` for new configuration.
 
-Existing server variables remain required: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the Stripe webhook/sync variables. No Google Play secret belongs in Supabase client configuration. The migration is applied to Supabase; the Google API credential is used by Vercel server routes.
+Existing server variables remain required: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the Stripe webhook/sync variables. No Google Play secret belongs in Supabase client configuration. The migration is pending review and has not been applied to Supabase; the Google API credential is used by Vercel server routes.
 
 ## Supabase migration and rollout order
 

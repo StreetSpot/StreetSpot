@@ -107,8 +107,12 @@ export async function POST(request: NextRequest) {
     )
     const record = records[0]
     if (!record) {
-      // The client may still be completing first verification. Restore/verify will reconcile it.
-      return NextResponse.json({ received: true, pendingAssociation: true })
+      // Pub/Sub must retry until the authenticated client associates this token.
+      // Returning 2xx here would acknowledge and permanently drop a cancellation/refund event.
+      return NextResponse.json(
+        { ok: false, code: "PURCHASE_NOT_ASSOCIATED", error: "Purchase verification has not associated this token yet. Retry the notification." },
+        { status: 503 },
+      )
     }
 
     const baseVerified = await verifyGooglePlayPurchase(record.product_id, token, record.product_type)
