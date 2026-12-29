@@ -121,6 +121,10 @@ async function recordEventPurchase(stripeEventId: string, session: Record<string
         tier,
         status: "paid",
         guest_limit: guestLimit,
+        billing_provider: "stripe",
+        provider_customer_id: objectId(session.customer),
+        product_id: typeof session.payment_link === "string" ? session.payment_link : null,
+        sku: feature,
         stripe_checkout_session_id: sessionId,
         stripe_payment_intent_id: paymentIntentId,
         stripe_event_id: stripeEventId,
@@ -228,6 +232,18 @@ export async function POST(request: NextRequest) {
           subscriptionId,
           periodEnd: stripePeriodEnd(object.current_period_end),
         })
+        await supabaseServiceFetch(
+          `account_entitlements?stripe_subscription_id=eq.${encodeURIComponent(subscriptionId)}`,
+          {
+            method: "PATCH",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify({
+              cancel_at_period_end: object.cancel_at_period_end === true,
+              canceled_at: stripePeriodEnd(object.canceled_at),
+              updated_at: new Date().toISOString(),
+            }),
+          },
+        )
       } else {
         await sync({ eventId: event.id, action: "ignore" })
       }
@@ -255,7 +271,7 @@ export async function POST(request: NextRequest) {
           {
             method: "PATCH",
             headers: { Prefer: "return=representation" },
-            body: JSON.stringify({ status, updated_at: new Date().toISOString() }),
+            body: JSON.stringify({ status, refunded_at: event.type === "charge.refunded" ? new Date().toISOString() : null, revocation_reason: status, updated_at: new Date().toISOString() }),
           },
         )
         for (const purchase of affected ?? []) {

@@ -36,7 +36,7 @@ function canUseTheme(theme: ThemeKey, features: Set<string>) {
 export async function GET(request: NextRequest) {
   try {
     const user = await requireUser(request)
-    const [preferences, features, vendors] = await Promise.all([
+    const [preferences, features, vendors, billingRows] = await Promise.all([
       supabaseFetch<Array<{ theme_key: ThemeKey }>>(
         `vendor_branding_preferences?user_id=eq.${encodeURIComponent(user.id)}&select=theme_key&limit=1`,
         {},
@@ -48,12 +48,27 @@ export async function GET(request: NextRequest) {
         {},
         user.accessToken,
       ),
+      supabaseFetch<Array<{ feature: string; status: string; billing_provider: "stripe" | "google_play"; management_platform: "web" | "google_play"; current_period_end: string | null }>>(
+        `account_entitlements?user_id=eq.${encodeURIComponent(user.id)}&select=feature,status,billing_provider,management_platform,current_period_end,updated_at&order=updated_at.desc`,
+        {},
+        user.accessToken,
+      ),
     ])
+    const now = Date.now()
+    const activeThemeEntitlement = billingRows.find(row =>
+      ["theme_creator", "theme_brand_studio"].includes(row.feature) &&
+      ((row.status === "active" && (!row.current_period_end || Date.parse(row.current_period_end) > now)) ||
+        (row.status === "past_due" && Boolean(row.current_period_end) && Date.parse(row.current_period_end!) > now)),
+    )
     return NextResponse.json({
       ok: true,
       themeKey: preferences[0]?.theme_key ?? "default",
       activeFeatures: [...features],
       vendorCount: vendors.length,
+      subscriptionManager: activeThemeEntitlement ? {
+        billing_provider: activeThemeEntitlement.billing_provider,
+        management_platform: activeThemeEntitlement.management_platform,
+      } : null,
     }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     return errorResponse(error)

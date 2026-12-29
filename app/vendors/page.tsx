@@ -1,6 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CheckCircle2, MapPin, Megaphone, Smartphone, Store } from "lucide-react"
+import { HybridBillingButton } from "@/components/hybrid-billing-button"
+import { HybridBillingPrice } from "@/components/hybrid-billing-price"
+import type { GooglePlayPlan } from "@/lib/google-play-products"
 
 export const metadata: Metadata = {
   title: "Get Your Local Business Seen",
@@ -55,7 +58,7 @@ export default function VendorsPage() {
                 Explore local spots
               </Link>
             </div>
-            <p className="mt-3 text-xs leading-5 text-[#7a857e]">Monthly subscriptions and the one-time lifetime offer are billed through Stripe. Customer traffic and sales are not guaranteed.</p>
+            <p className="mt-3 text-xs leading-5 text-[#7a857e]">Website purchases use Stripe. Purchases inside the StreetSpot Android Play Store app use Google Play Billing. Customer traffic and sales are not guaranteed.</p>
           </div>
           <div className="rounded-3xl border border-[#e1e5dc] bg-white p-6 shadow-xl shadow-[#17231f]/5 sm:p-8">
             <p className="text-xs font-black uppercase tracking-[.2em] text-[#f06435]">Built for local business</p>
@@ -75,7 +78,7 @@ export default function VendorsPage() {
         <div className="max-w-2xl">
           <p className="text-xs font-black uppercase tracking-[.2em] text-[#258052]">Choose your plan</p>
           <h2 className="mt-3 text-3xl font-black sm:text-4xl">Pick the vendor tier that fits your business.</h2>
-          <p className="mt-3 leading-7 text-[#59645f]">Choose a recurring plan or make a one-time lifetime purchase through secure Stripe checkout. Your purchase is subject to the terms shown during checkout.</p>
+          <p className="mt-3 leading-7 text-[#59645f]">Choose a recurring plan or a one-time lifetime purchase. Website checkout uses Stripe; the Android Play Store app uses Google Play Billing. Your purchase is subject to the terms shown by the payment provider.</p>
         </div>
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (
@@ -89,15 +92,13 @@ export default function VendorsPage() {
                   <p className="text-xs text-[#7a857e]">{plan.id === "lifetime_premier" ? "One-time lifetime purchase" : "Vendor subscription"}</p>
                 </div>
               </div>
-              <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]">{plan.price}<span className="ml-1 text-sm font-semibold text-[#7a857e]">{plan.cadence}</span></p>
+              <p className="mt-5 text-4xl font-black tracking-tight text-[#17231f]"><HybridBillingPrice plan={plan.id as GooglePlayPlan} fallbackPrice={plan.price} /><span className="ml-1 text-sm font-semibold text-[#7a857e]">{plan.cadence}</span></p>
               <p className="mt-3 text-sm leading-6 text-[#59645f]">{plan.detail}</p>
               <ul className="mt-3 flex-1 space-y-2 text-sm text-[#46534c]">
                 {plan.features.map(feature => <li key={feature} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#258052]" />{feature}</li>)}
               </ul>
-              <p className="mt-4 text-xs text-[#7a857e]">{plan.id === "lifetime_premier" ? "One-time payment. No recurring fee." : "Billed monthly through secure Stripe checkout."}</p>
-              <a href={`/api/billing/checkout?plan=${plan.id}`} className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${plan.featured ? "bg-[#f06435] text-white hover:brightness-105" : "border border-[#258052]/30 text-[#258052] hover:bg-[#eaf5ed]"}`}>
-                Continue <ArrowRight className="h-4 w-4" />
-              </a>
+              <p className="mt-4 text-xs text-[#7a857e]">{plan.id === "lifetime_premier" ? "One-time payment. No recurring fee." : "Monthly subscription; renewal terms are shown by your payment provider."}</p>
+              <HybridBillingButton plan={plan.id as GooglePlayPlan} href={`/api/billing/checkout?plan=${plan.id}`} label="Continue" className={`mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-black transition ${plan.featured ? "bg-[#f06435] text-white hover:brightness-105" : "border border-[#258052]/30 text-[#258052] hover:bg-[#eaf5ed]"}`} />
             </article>
           ))}
         </div>
@@ -106,7 +107,7 @@ export default function VendorsPage() {
           <h3 className="text-xl font-black">What happens after you purchase?</h3>
           <ol className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <li><strong className="block text-[#258052]">1. Sign in or create an account</strong><span className="mt-1 block leading-6 text-[#59645f]">Use the same StreetSpot account at checkout and when you return.</span></li>
-            <li><strong className="block text-[#258052]">2. Stripe confirms payment</strong><span className="mt-1 block leading-6 text-[#59645f]">StreetSpot activates the plan only after the payment event is verified.</span></li>
+            <li><strong className="block text-[#258052]">2. Your payment provider confirms</strong><span className="mt-1 block leading-6 text-[#59645f]">StreetSpot activates the plan only after Stripe or Google Play verifies the purchase.</span></li>
             <li><strong className="block text-[#258052]">3. Open Vendor Studio</strong><span className="mt-1 block leading-6 text-[#59645f]">Enter your business name, claim an existing listing, or create a new one.</span></li>
             <li><strong className="block text-[#258052]">4. Complete and publish</strong><span className="mt-1 block leading-6 text-[#59645f]">Add a real description, confirm your location and hours, then publish your live map pin.</span></li>
           </ol>
