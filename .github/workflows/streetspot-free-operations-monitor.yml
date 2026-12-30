@@ -18,8 +18,8 @@ permissions:
   checks: read
 
 concurrency:
-  group: streetspot-free-operations-monitor
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   monitor:
@@ -65,7 +65,7 @@ jobs:
           fi
           echo "PASS Supabase Auth HTTP $status"
 
-      - name: Report skipped Supabase check when variables are absent
+      - name: Report skipped Supabase check when public variables are absent
         if: ${{ vars.SUPABASE_URL == '' || vars.SUPABASE_ANON_KEY == '' }}
         run: echo "::notice::Supabase check skipped. Configure repository variables SUPABASE_URL and SUPABASE_ANON_KEY to enable it."
 
@@ -100,15 +100,19 @@ jobs:
           for pr in pulls:
               sha = pr["head"]["sha"]
               checks_data = get_json(f"https://api.github.com/repos/{repository}/commits/{sha}/check-runs")
-              checks = checks_data.get("check_runs", [])
+              checks = [
+                  item for item in checks_data.get("check_runs", [])
+                  if item.get("name") != "Production, Supabase, and GitHub health"
+              ]
               failed = [item for item in checks if item.get("conclusion") in ("failure", "cancelled", "timed_out", "action_required")]
               pending = [item for item in checks if item.get("status") != "completed"]
-              print(f"PR #{pr['number']} {'DRAFT ' if pr.get('draft') else ''}{pr['title']}: {len(checks)-len(failed)-len(pending)} passed, {len(failed)} failed, {len(pending)} pending")
+              passed = [item for item in checks if item.get("status") == "completed" and item.get("conclusion") == "success"]
+              print(f"PR #{pr['number']} {'DRAFT ' if pr.get('draft') else ''}{pr['title']}: {len(passed)} passed, {len(failed)} failed, {len(pending)} pending")
               for item in failed:
                   failures.append(f"PR #{pr['number']} check failed: {item.get('name')}")
           if failures:
               for failure in failures:
                   print(f"::error::{failure}")
               sys.exit(1)
-          print(f"PASS GitHub PR monitoring: {len(pulls)} open pull request(s), no failed check runs.")
+          print(f"PASS GitHub PR monitoring: {len(pulls)} open pull request(s), no failed non-monitor check runs.")
           PY
