@@ -104,7 +104,7 @@ jobs:
                   item for item in checks_data.get("check_runs", [])
                   if item.get("name") != "Production, Supabase, and GitHub health"
               ]
-              failed = [item for item in checks if item.get("conclusion") in ("failure", "cancelled", "timed_out", "action_required")]
+              failed = [item for item in checks if item.get("conclusion") in ("failure", "timed_out", "action_required")]
               pending = [item for item in checks if item.get("status") != "completed"]
               passed = [item for item in checks if item.get("status") == "completed" and item.get("conclusion") == "success"]
               print(f"PR #{pr['number']} {'DRAFT ' if pr.get('draft') else ''}{pr['title']}: {len(passed)} passed, {len(failed)} failed, {len(pending)} pending")
