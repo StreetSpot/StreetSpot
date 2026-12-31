@@ -49,11 +49,27 @@ export async function GET(request: NextRequest) {
       ((item.status === "active" && (!item.current_period_end || Date.parse(item.current_period_end) > now)) ||
         (item.status === "past_due" && Boolean(item.current_period_end) && Date.parse(item.current_period_end!) > now))
     )
-    const hasLifetimePlan = entitlements.some(item => item.feature === "vendor_lifetime" && item.status === "active")
-    if (hasLifetimePlan || (plan !== "lifetime_premier" && hasVendorPlan)) {
+    if (hasVendorPlan) {
       const dashboard = new URL("/vendor-studio", request.url)
       dashboard.searchParams.set("billing", "active")
       return NextResponse.redirect(dashboard, 303)
+    }
+  }
+
+  if (selected.audience === "theme") {
+    const entitlements = await supabaseFetch<Array<{ feature: string; status: string; current_period_end: string | null }>>(
+      `account_entitlements?user_id=eq.${encodeURIComponent(user.id)}&select=feature,status,current_period_end`, {}, user.accessToken,
+    )
+    const now = Date.now()
+    const hasThemePlan = entitlements.some(item =>
+      item.feature.startsWith("theme_") &&
+      ((item.status === "active" && (!item.current_period_end || Date.parse(item.current_period_end) > now)) ||
+        (item.status === "past_due" && Boolean(item.current_period_end) && Date.parse(item.current_period_end!) > now)),
+    )
+    if (hasThemePlan) {
+      const studio = new URL("/themes", request.url)
+      studio.searchParams.set("billing", "active")
+      return NextResponse.redirect(studio, 303)
     }
   }
 
@@ -72,7 +88,10 @@ export async function GET(request: NextRequest) {
     const existing = await supabaseServiceFetch<Array<{ id: string }>>(
       `event_hosting_purchases?event_id=eq.${encodeURIComponent(eventId)}&status=eq.paid&select=id&limit=1`,
     )
-    if (existing[0]) return NextResponse.json({ ok: false, error: "This event already has a confirmed hosting purchase." }, { status: 409 })
+    const pendingGooglePlay = await supabaseServiceFetch<Array<{ id: string }>>(
+      `google_play_purchase_records?event_id=eq.${encodeURIComponent(eventId)}&status=in.(pending,active)&select=id&limit=1`,
+    )
+    if (existing[0] || pendingGooglePlay[0]) return NextResponse.json({ ok: false, error: "This event already has a pending or confirmed hosting purchase. Do not pay again." }, { status: 409 })
   }
 
   const checkout = new URL(selected.url)

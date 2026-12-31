@@ -1,18 +1,22 @@
 "use client"
 
-import { X, Check, Crown, Zap, ExternalLink } from "lucide-react"
+import { X, Check, Crown } from "lucide-react"
+import { HybridBillingButton } from "@/components/hybrid-billing-button"
+import { HybridBillingPrice } from "@/components/hybrid-billing-price"
 import { PREMIER_TIERS, type PremierTier } from "@/lib/premier-store"
 
 interface PremiumUpgradeModalProps {
   open: boolean
   onClose: () => void
   currentTier?: PremierTier
+  managementPlatform?: "web" | "google_play"
 }
 
 export function PremiumUpgradeModal({
   open,
   onClose,
   currentTier = "none",
+  managementPlatform = "web",
 }: PremiumUpgradeModalProps) {
   if (!open) return null
 
@@ -41,7 +45,7 @@ export function PremiumUpgradeModal({
 
         <div className="space-y-4 p-5">
           <p className="text-sm text-muted-foreground">
-            Subscriptions activate only after StreetSpot verifies payment with Stripe. To avoid duplicate subscription charges, current subscribers must contact support to change or cancel a plan. Keep your receipt and <a className="text-primary underline" href="mailto:support@streetspotapp.com?subject=StreetSpot%20payment%20receipt">contact support</a> after checkout.
+            Purchases activate only after StreetSpot verifies them with the payment provider. Existing subscribers should manage or cancel through the provider that owns the subscription. Keep your receipt and <a className="text-primary underline" href="mailto:support@streetspotapp.com?subject=StreetSpot%20payment%20receipt">contact support</a> if access is missing.
           </p>
 
           {PREMIER_TIERS.map((tier) => {
@@ -70,7 +74,7 @@ export function PremiumUpgradeModal({
                   </div>
                   <div className="text-right">
                     <span className="text-lg font-bold text-foreground">
-                      {tier.price}
+                      <HybridBillingPrice plan={tier.id} fallbackPrice={tier.price} />
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {tier.period}
@@ -99,23 +103,20 @@ export function PremiumUpgradeModal({
                     Contact support to change plan
                   </a>
                 ) : (
-                  <a
+                  <HybridBillingButton
+                    plan={tier.id}
                     href={`/api/billing/checkout?plan=${tier.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    label="Continue to secure checkout"
                     className={`flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r ${tier.color} text-sm font-semibold text-white shadow transition hover:brightness-110`}
-                  >
-                    <Zap className="h-4 w-4" />
-                    Continue to Stripe
-                    <ExternalLink className="h-3.5 w-3.5 opacity-70" />
-                  </a>
+                  />
                 )}
               </div>
             )
           })}
 
+          {currentTier !== "none" && <a className="block text-center text-xs font-semibold text-primary underline" href={managementPlatform === "google_play" ? "https://play.google.com/store/account/subscriptions" : "mailto:support@streetspotapp.com?subject=StreetSpot%20subscription%20management"}>{managementPlatform === "google_play" ? "Manage or cancel in Google Play subscriptions" : "Manage or cancel through the StreetSpot website"}</a>}
           <p className="text-center text-[11px] text-muted-foreground">
-            Secure checkout powered by Stripe · STREETSPOT
+            Website checkout: Stripe · Android app checkout: Google Play Billing
           </p>
         </div>
       </div>

@@ -44,6 +44,8 @@ for (const version of productionVersions) {
 
 const serviceOnlyTables = new Set([
   "public.event_hosting_purchases",
+  "public.google_play_purchase_records",
+  "public.google_play_rtdn_events",
   "public.private_event_guest_drafts",
   "public.conversion_events",
   "private.stripe_webhook_config",

@@ -3,6 +3,14 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      { source: '/events', destination: '/local-events', permanent: true },
+      { source: '/cities', destination: '/discover-local-spots', permanent: true },
+      { source: '/c/food-trucks', destination: '/food-trucks', permanent: true },
+      { source: '/c/pop-ups', destination: '/pop-up-shops', permanent: true },
+    ]
+  },
   async headers() {
     return [
       {

@@ -1,7 +1,9 @@
 ﻿import type { Metadata } from "next"
 import Link from "next/link"
 import { ThemePurchaseAccess } from "@/components/theme-purchase-access"
-import { ArrowLeft, Check, Palette, Sparkles, Crown, ShoppingBag, LockKeyhole } from "lucide-react"
+import { HybridBillingButton } from "@/components/hybrid-billing-button"
+import { HybridBillingPrice } from "@/components/hybrid-billing-price"
+import { ArrowLeft, Check, Palette, Sparkles, Crown, ShoppingBag } from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Theme Studio for Local Businesses and Vendors",
@@ -80,9 +82,9 @@ export default function ThemesPage() {
               <div className="flex flex-1 flex-col p-5">
                 <h2 className="text-xl font-extrabold">{offer.name}</h2>
                 <p className="mt-2 min-h-[60px] text-sm leading-6 text-slate-600">{offer.description}</p>
-                <div className="my-4 flex items-baseline gap-1"><span className="text-3xl font-black">{offer.price}</span><span className="text-sm text-slate-500">{offer.billing}</span></div>
+                <div className="my-4 flex items-baseline gap-1"><span className="text-3xl font-black"><HybridBillingPrice plan={offer.id === "street-style" ? "street_style" : offer.id === "brand-studio" ? "brand_studio" : "creator"} fallbackPrice={offer.price} /></span><span className="text-sm text-slate-500">{offer.billing}</span></div>
                 <ul className="mb-6 space-y-2 text-sm text-slate-700">{offer.features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{feature}</li>)}</ul>
-                {offer.checkout ? <a href={offer.checkout} className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${offer.style} px-4 py-3 text-sm font-bold text-white hover:brightness-105`}>Continue to secure checkout <LockKeyhole className="h-4 w-4" /></a> : <div className="mt-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-900">Checkout is not connected yet. This plan will not charge you until its Stripe payment link is configured.</div>}
+                {offer.checkout ? <HybridBillingButton plan={offer.id === "street-style" ? "street_style" : offer.id === "brand-studio" ? "brand_studio" : "creator"} href={offer.checkout} label="Continue to secure checkout" className={`mt-auto flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${offer.style} px-4 py-3 text-sm font-bold text-white hover:brightness-105`} /> : <div className="mt-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-center text-xs font-semibold leading-5 text-amber-900">Checkout is not connected yet. This plan will not charge you until its payment link is configured.</div>}
               </div>
             </section>
           })}

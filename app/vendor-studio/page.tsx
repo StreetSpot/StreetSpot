@@ -19,6 +19,7 @@ export default function VendorStudioPage() {
   const [access, setAccess] = useState<AccessState>("loading")
   const [email, setEmail] = useState("")
   const [features, setFeatures] = useState<string[]>([])
+  const [managementPlatform, setManagementPlatform] = useState<"web" | "google_play">("web")
   const [businessName, setBusinessName] = useState("")
 
   useEffect(() => {
@@ -38,12 +39,15 @@ export default function VendorStudioPage() {
         const authResult = await auth.json() as { user?: { email?: string } }
         const entitlementResponse = await fetch("/api/entitlements", { cache: "no-store" })
         if (!entitlementResponse.ok) throw new Error("Purchase access could not be checked.")
-        const entitlementResult = await entitlementResponse.json() as { activeFeatures?: string[] }
+        const entitlementResult = await entitlementResponse.json() as { activeFeatures?: string[]; entitlements?: Array<{ feature: string; billing_provider?: "stripe" | "google_play"; management_platform?: "web" | "google_play" }> }
         if (cancelled) return
         setEmail(authResult.user?.email ?? "")
-        setFeatures(Array.isArray(entitlementResult.activeFeatures)
+        const activeVendorFeatures = Array.isArray(entitlementResult.activeFeatures)
           ? entitlementResult.activeFeatures.filter(feature => vendorFeatures.includes(feature))
-          : [])
+          : []
+        setFeatures(activeVendorFeatures)
+        const manager = entitlementResult.entitlements?.find(item => activeVendorFeatures.includes(item.feature))
+        setManagementPlatform(manager?.management_platform ?? (manager?.billing_provider === "google_play" ? "google_play" : "web"))
         try {
           setBusinessName(window.localStorage.getItem("streetspot_business_name") ?? "")
         } catch {
@@ -81,14 +85,14 @@ export default function VendorStudioPage() {
         {access === "signed-out" && (
           <section className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="text-xl font-extrabold">Sign in to access your purchase</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Use the same email address you used at Stripe checkout. If you do not have an account yet, choose Create account. After sign-in, StreetSpot will return you to this dashboard.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Use the same StreetSpot account you used at checkout. If you do not have an account yet, choose Create account. After sign-in, StreetSpot will return you to this dashboard.</p>
             <Link href="/account?next=%2Fvendor-studio" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#258052] px-5 py-3 text-sm font-bold text-white">Sign in / Create account</Link>
           </section>
         )}
         {access === "error" && (
           <section role="alert" className="rounded-2xl border border-amber-200 bg-white p-6">
             <h2 className="font-extrabold">We could not verify your account access</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">No new payment is needed to check access. Refresh this page. If the problem continues, email support@streetspotapp.com with your Stripe receipt and the email address on your StreetSpot account.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">No new payment is needed to check access. Refresh this page. If the problem continues, email support@streetspotapp.com with your payment receipt and the email address on your StreetSpot account.</p>
             <button type="button" onClick={() => window.location.reload()} className="mt-4 rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">Retry access check</button>
           </section>
         )}
@@ -100,7 +104,7 @@ export default function VendorStudioPage() {
                 {activeFeature ? <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4" /> {featureNames[activeFeature]} active</span> : <span className="rounded-full bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">No active vendor plan found</span>}
               </div>
               {activeFeature ? (
-                <p className="mt-3 text-sm leading-6 text-slate-600">Your paid vendor access is confirmed. Next: claim or create your business listing, complete its description, set your location, and use Go Live to publish it on the map.</p>
+                <div className="mt-3 space-y-2"><p className="text-sm leading-6 text-slate-600">Your paid vendor access is confirmed. Next: claim or create your business listing, complete its description, set your location, and use Go Live to publish it on the map.</p>{activeFeature === "vendor_lifetime" ? <a className="inline-flex text-sm font-semibold text-[#258052] underline" href="mailto:support@streetspotapp.com?subject=StreetSpot%20lifetime%20purchase">Contact support about your lifetime purchase</a> : <a className="inline-flex text-sm font-semibold text-[#258052] underline" href={managementPlatform === "google_play" ? "https://play.google.com/store/account/subscriptions" : "mailto:support@streetspotapp.com?subject=StreetSpot%20subscription%20management"}>{managementPlatform === "google_play" ? "Manage or cancel in Google Play subscriptions" : "Manage or cancel through the StreetSpot website"}</a>}</div>
               ) : (
                 <p className="mt-3 text-sm leading-6 text-slate-600">You can review and prepare your business listing here. A paid vendor plan is required before the listing can go live. If you already paid, do not purchase again—contact support with your receipt so the payment can be matched to this account.</p>
               )}

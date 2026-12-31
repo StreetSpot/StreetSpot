@@ -220,7 +220,7 @@ export function VendorDashboard({
         return
       }
       if (!isPremium) {
-        setToast("An active paid vendor subscription is required to go live. Your listing stays offline until Stripe confirms payment.")
+        setToast("An active paid vendor subscription is required to go live. Your listing stays offline until your payment provider confirms the purchase.")
         document.getElementById("vendor-plan")?.scrollIntoView({ behavior: "smooth", block: "center" })
         return
       }

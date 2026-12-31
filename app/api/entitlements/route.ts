@@ -11,8 +11,12 @@ export async function GET(request: NextRequest) {
       status: "active" | "inactive" | "past_due" | "canceled"
       current_period_end: string | null
       updated_at: string
+      billing_provider: "stripe" | "google_play"
+      management_platform: "web" | "google_play"
+      cancel_at_period_end: boolean
+      canceled_at: string | null
     }>>(
-      `account_entitlements?user_id=eq.${encodeURIComponent(user.id)}&select=feature,status,current_period_end,updated_at&order=updated_at.desc`,
+      `account_entitlements?user_id=eq.${encodeURIComponent(user.id)}&select=feature,status,current_period_end,updated_at,billing_provider,management_platform,cancel_at_period_end,canceled_at&order=updated_at.desc`,
       {},
       user.accessToken,
     )

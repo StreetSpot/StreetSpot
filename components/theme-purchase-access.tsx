@@ -26,6 +26,7 @@ export function ThemePurchaseAccess() {
   const [vendorCount, setVendorCount] = useState(0)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState("")
+  const [subscriptionManager, setSubscriptionManager] = useState<"web" | "google_play" | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -41,6 +42,7 @@ export function ThemePurchaseAccess() {
           activeFeatures?: string[]
           themeKey?: ThemeKey
           vendorCount?: number
+          subscriptionManager?: { billing_provider?: "stripe" | "google_play"; management_platform?: "web" | "google_play" } | null
         }
         if (cancelled) return
         setActive(Array.isArray(result.activeFeatures)
@@ -50,6 +52,7 @@ export function ThemePurchaseAccess() {
           setSelectedTheme(result.themeKey)
         }
         setVendorCount(typeof result.vendorCount === "number" ? result.vendorCount : 0)
+        setSubscriptionManager(result.subscriptionManager?.management_platform ?? (result.subscriptionManager?.billing_provider === "google_play" ? "google_play" : result.subscriptionManager ? "web" : null))
         setState("ready")
       } catch {
         if (!cancelled) setState("error")
@@ -101,6 +104,7 @@ export function ThemePurchaseAccess() {
             <div className="mt-3">
               <p className="text-sm text-slate-600">These purchases are recorded as active on your StreetSpot account:</p>
               <ul className="mt-2 space-y-2">{active.map(feature => <li key={feature} className="flex items-center gap-2 text-sm font-bold text-emerald-800"><CheckCircle2 className="h-4 w-4" />{labels[feature]}</li>)}</ul>
+              {subscriptionManager === "google_play" ? <a className="mt-3 inline-flex text-sm font-semibold text-[#258052] underline" href="https://play.google.com/store/account/subscriptions">Manage or cancel in Google Play subscriptions</a> : subscriptionManager === "web" ? <a className="mt-3 inline-flex text-sm font-semibold text-[#258052] underline" href="mailto:support@streetspotapp.com?subject=StreetSpot%20theme%20subscription%20management">Manage website subscription through StreetSpot support</a> : null}
             </div>
           ) : (
             <p className="mt-2 text-sm leading-6 text-slate-600">The StreetSpot Default theme is free. No paid theme package is currently attached to this account. If you already paid, do not buy again—contact support with your receipt.</p>

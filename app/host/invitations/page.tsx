@@ -4,6 +4,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, CalendarDays, Check, Copy, LockKeyhole, Mail, MapPin, Navigation, PartyPopper, Palette, ShieldCheck, Sparkles, Users } from "lucide-react"
+import { GOOGLE_PLAY_PRODUCTS } from "@/lib/google-play-products"
+import { HybridBillingPrice } from "@/components/hybrid-billing-price"
+import { isGooglePlayAppShell, purchaseWithGooglePlay } from "@/lib/google-play-billing-client"
 
 type Style = "elegant" | "celebration" | "street"
 type HostPlan = "invite" | "hosted" | "signature"
@@ -389,6 +392,24 @@ export default function PrivateInvitationsPage() {
       } catch {
         // Keep the event usable even when browser storage is unavailable.
       }
+      if (isGooglePlayAppShell()) {
+        const product = selectedPlan === "invite" ? GOOGLE_PLAY_PRODUCTS.event_invite
+          : selectedPlan === "hosted" ? GOOGLE_PLAY_PRODUCTS.event_hosted
+            : GOOGLE_PLAY_PRODUCTS.event_signature
+        try {
+          const purchase = await purchaseWithGooglePlay(product.sku, eventId)
+          if (purchase.pending) {
+            setNotice("Google Play is processing this purchase. Your event will become publishable after payment completes.")
+            return
+          }
+          setPaidTier(selectedPlan)
+          setNotice("Google Play purchase verified. Your event package is active; you can now publish your event.")
+        } catch (error) {
+          setNotice(error instanceof Error ? error.message : "Google Play could not complete this purchase. No event access was granted.")
+        }
+        return
+      }
+      // Website checkout remains Stripe; the Android Play app never sends digital goods to Stripe.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- this API route responds with a 302 to Stripe Checkout.
       window.location.href = `/api/billing/checkout?plan=event_${selectedPlan}&eventId=${encodeURIComponent(eventId)}`
     } catch {
@@ -473,7 +494,7 @@ export default function PrivateInvitationsPage() {
       <ol className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">1. Add details</strong><span className="mt-1 block leading-5 text-slate-600">Occasion, title, host, future date, venue, and a confirmed private map pin.</span></li>
         <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">2. Add guests</strong><span className="mt-1 block leading-5 text-slate-600">Enter valid email addresses. Guest limits depend on your package.</span></li>
-        <li className="rounded-xl bg-[#fff0e8] p-3"><strong className="block text-[#c6532e]">3. Choose and pay</strong><span className="mt-1 block leading-5 text-slate-600">Select a package and complete secure Stripe checkout. No charge occurs while details are incomplete.</span></li>
+        <li className="rounded-xl bg-[#fff0e8] p-3"><strong className="block text-[#c6532e]">3. Choose and pay</strong><span className="mt-1 block leading-5 text-slate-600">Select a package and complete secure checkout with the payment provider for this platform. No charge occurs while details are incomplete.</span></li>
         <li className="rounded-xl bg-[#eaf5ed] p-3"><strong className="block text-[#258052]">4. Publish and share</strong><span className="mt-1 block leading-5 text-slate-600">Return to StreetSpot, publish the paid event, then copy each guest link and send it yourself.</span></li>
       </ol>
       <p className="mt-3 text-xs leading-5 text-slate-500">You need a StreetSpot account to save your event and connect the purchase to you. <Link href="/account?reason=host-private-event&next=%2Fhost%2Finvitations" className="font-bold text-[#258052] underline underline-offset-2">Sign in or create your free account here</Link>. Use the same account after checkout.</p>
@@ -567,9 +588,9 @@ export default function PrivateInvitationsPage() {
             {plan.popular && <span className="absolute -top-3 right-4 rounded-full bg-[#f06435] px-3 py-1 text-[10px] font-black uppercase tracking-wide text-white">Most popular</span>}
             <h3 className="text-lg font-extrabold">{plan.name}</h3>
             <p className="mt-2 min-h-12 text-sm leading-5 text-slate-600">{plan.description}</p>
-            <div className="mt-4"><span className="text-3xl font-black">{plan.price}</span><p className="mt-1 text-xs font-semibold text-slate-500">{plan.billing}</p></div>
+            <div className="mt-4"><span className="text-3xl font-black"><HybridBillingPrice plan={plan.id === "invite" ? "event_invite" : plan.id === "hosted" ? "event_hosted" : "event_signature"} fallbackPrice={plan.price} /></span><p className="mt-1 text-xs font-semibold text-slate-500">{plan.billing}</p></div>
             <ul className="my-5 flex-1 space-y-2 text-sm text-slate-700">{plan.features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{feature}</li>)}</ul>
-            <button type="button" onClick={() => { setSelectedPlan(plan.id); setNotice(`${plan.name} selected at ${plan.price} (${plan.billing}). Complete the event details, then continue to secure checkout below.`) }} className={`min-h-11 rounded-xl px-4 py-3 text-sm font-bold ${isSelected ? "bg-slate-900 text-white" : "border border-slate-300 text-slate-900 hover:bg-slate-50"}`}>
+            <button type="button" onClick={() => { setSelectedPlan(plan.id); setNotice(`${plan.name} selected. The payment provider will display the final price before you pay. Complete the event details, then continue to secure checkout below.`) }} className={`min-h-11 rounded-xl px-4 py-3 text-sm font-bold ${isSelected ? "bg-slate-900 text-white" : "border border-slate-300 text-slate-900 hover:bg-slate-50"}`}>
               {isSelected ? "Selected package" : "Choose this package"}
             </button>
           </article>
@@ -577,14 +598,14 @@ export default function PrivateInvitationsPage() {
       </div>
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
         <h3 className="text-lg font-extrabold">Secure checkout and private publishing</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Your event draft is saved to your account before checkout. Complete the title, host name, future date, guest list, and venue pin first — Stripe checkout will not start until those details are valid. Payment is confirmed on the server. Only paid events can be published, and invitation links are generated for the email addresses you provide. StreetSpot does not send invitation emails automatically.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Your event draft is saved to your account before checkout. Complete the title, host name, future date, guest list, and venue pin first — checkout will not start until those details are valid. Payment is confirmed on the server. Only paid events can be published, and invitation links are generated for the email addresses you provide. StreetSpot does not send invitation emails automatically.</p>
         {Object.keys(checkoutGaps).length > 0 && (
           <ul className="mt-4 list-disc space-y-1 rounded-xl border border-red-200 bg-red-50 p-4 pl-8 text-sm font-semibold text-red-700">
             <li className="list-none -ml-3 font-bold text-red-800">To continue to checkout, still needed:</li>
             {Object.values(checkoutGaps).map((item) => <li key={item}>{item}</li>)}
           </ul>
         )}
-        <button type="button" onClick={() => void startCheckout()} disabled={busy} className="mt-4 min-h-12 w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? "Preparing secure checkout…" : `Create private event draft and pay ${hostPlans.find(plan => plan.id === selectedPlan)?.price ?? ""}`}</button>
+        <button type="button" onClick={() => void startCheckout()} disabled={busy} className="mt-4 min-h-12 w-full rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? "Preparing secure checkout…" : "Create private event draft and continue to payment"}</button>
       </div>
       <p className="mt-4 text-xs leading-5 text-slate-500">The private event pin is set from an address search or your location. Invited guests see the place name; StreetSpot does not ask you to type map coordinates.</p>
     </section>

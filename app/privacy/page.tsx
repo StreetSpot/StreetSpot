@@ -260,7 +260,7 @@ export default function PrivacyPolicyPage() {
                     <tr>
                       <td className="px-4 py-2.5">Payment status</td>
                       <td className="px-4 py-2.5">Subscriptions and event packages</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">Handled by Stripe; status stored by StreetSpot</td>
+                      <td className="px-4 py-2.5 font-mono text-xs">Handled by Stripe or Google Play; status stored by StreetSpot</td>
                     </tr>
                     <tr>
                       <td className="px-4 py-2.5">Website analytics</td>
@@ -293,11 +293,11 @@ export default function PrivacyPolicyPage() {
                 />
                 <DataRow
                   label="Payment security"
-                  value="Stripe-hosted checkout collects payment details. StreetSpot stores the payment status, plan, billing period, and Stripe reference identifiers needed to activate or revoke paid features; StreetSpot does not store full card numbers."
+                  value="Stripe-hosted website checkout or Google Play Billing in the Android app collects payment details. StreetSpot stores verified payment status, plan, billing period, provider reference identifiers, and Google Play purchase tokens needed to activate or revoke paid features; StreetSpot does not store full card numbers."
                 />
                 <DataRow
                   label="Third-party access"
-                  value="StreetSpot does not sell personal information. Providers such as Supabase, Stripe, Vercel, and OpenStreetMap may process the data needed to provide authentication, hosting, payments, analytics, and map tiles under their own policies."
+                  value="StreetSpot does not sell personal information. Providers such as Supabase, Stripe, Google Play, Vercel, and OpenStreetMap may process the data needed to provide authentication, hosting, payments, analytics, and map tiles under their own policies."
                 />
                 <DataRow
                   label="Map tile provider"
@@ -306,23 +306,23 @@ export default function PrivacyPolicyPage() {
               </div>
             </PolicySection>
 
-            {/* 5. Payments & Stripe */}
+            {/* 5. Payments & Subscriptions */}
             <PolicySection
               icon={<CreditCard className="h-5 w-5" />}
               number="05"
               title="Payments & Subscriptions"
             >
               <p>
-                Vendor subscriptions and paid event-hosting packages use Stripe-hosted checkout. Stripe processes payment details under its own terms:
+                Website purchases use Stripe-hosted checkout. Purchases of digital subscriptions and one-time digital products inside the StreetSpot Android Play Store app use Google Play Billing. Each provider processes payment details under its own terms:
               </p>
               <div className="space-y-1.5">
                 <DataRow
                   label="Checkout"
-                  value="Plan links open a Stripe-hosted checkout page. StreetSpot does not receive card details through this website."
+                  value="Website plan links open Stripe-hosted checkout. Android Play Store purchases open Google Play Billing through the Trusted Web Activity. StreetSpot does not receive full card details."
                 />
                 <DataRow
                   label="Status"
-                  value="StreetSpot receives server-side payment and subscription events from Stripe. A successful return URL alone does not activate a plan; Stripe confirmation is required."
+                  value="StreetSpot verifies Stripe events and Google Play purchase tokens server-side before activating access. A successful return URL or client-side purchase response alone does not activate a plan."
                 />
               </div>
               <p>
