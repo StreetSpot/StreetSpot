@@ -8,6 +8,24 @@
 - Both providers write to the same `account_entitlements` feature rows. Provider metadata identifies the subscription manager. Google Play purchase tokens are kept in a separate service-role-only purchase ledger for RTDN reconciliation.
 - Google Play verification and RTDN run in Next.js server routes on Vercel. Supabase stores entitlements and purchase records; no Supabase Edge Function is required for this implementation.
 
+
+## Verified production state and outstanding launch gates (2026-12-31 UTC)
+
+- PR #31 is merged to main at cb989149bcb08092b0ca15c3ab2a9316b2355fff.
+- Production Supabase project cdmxgadatzkbqcphkhqv is healthy and records migration 20261231041937_hybrid_stripe_google_play_billing.
+- Production Vercel currently has no GOOGLE_PLAY_* or ANDROID_PUBLISHER_* variables. Both GOOGLE_PLAY_BILLING_ENABLED and NEXT_PUBLIC_GOOGLE_PLAY_BILLING_ENABLED are absent. This is intentional until the wrapper, products, credentials, and RTDN are ready.
+- The production /api/google-play/status endpoint is fail-closed. A Play standalone app detects the Android shell and does not fall back to Stripe when Play Billing is unavailable. Website/browser checkout remains Stripe.
+- No signed Android wrapper project or AAB was found in the checked repository/workstation paths. The current production app must not be described as having a working Play Billing client until the signed wrapper is rebuilt and tested.
+- Stripe test mode is not connected in the current integration. No real customer payment is an acceptable test. Use Stripe test mode for website checkout lifecycle validation and Play license testers for Android.
+- Production vendor catalog contains 97 seeded candidates; all 97 are unowned and unpublished. There are zero pending claims, zero live vendors, zero live vendor locations, and zero rows in private.vendor_source_provenance. These are claim candidates, not verified or active businesses. Only owner-initiated claims followed by staff verification and approval may transfer ownership or activate a listing.
+
+### Google Play policy checks
+
+- **Trader status:** Google's current deadline for existing developer accounts is February 1, 2027. The declaration is separate from identity verification and must be truthful for EEA/UK trader law. If the developer does not distribute in the EEA or UK, Google says non-trader may be declared; verify actual distribution and legal status in Play Console before submitting. A trader declaration also requires terms-of-service and contact details. See https://support.google.com/googleplay/android-developer/answer/17594752.
+- **US external content links:** this is an optional program. Enrollment and API integration are required before using external content links to send Play users to external digital purchases. The current TWA billing component is designed to use Google Play Billing in the installed Android shell and fail closed while it is not ready; verify there are no other in-app Stripe purchase linkouts before deciding whether enrollment is necessary. If StreetSpot elects to use external purchase links, complete enrollment and required APIs before publishing those links. See https://support.google.com/googleplay/android-developer/answer/16470497.
+- **RTDN:** Pub/Sub messages report state changes, not the full authoritative purchase state. The backend must call the Google Play Developer API after each notification and update its own state. See https://developer.android.com/google/play/billing/rtdn-reference.
+- **Product tax categories:** review the applicable Play Console product tax categories for the actual SKUs and jurisdictions. Do not infer or change tax treatment from product names alone.
+
 ## Product catalog
 
 Create the following products in Play Console. Product IDs are permanent after creation. Configure the monthly subscription base plans and one-time prices to match StreetSpot's current offer/pricing, and verify local taxes and regional pricing in Play Console.
@@ -27,11 +45,11 @@ Create the following products in Play Console. Product IDs are permanent after c
 
 The client fetches localized Play product details and prices with `getDetails()`; the static website price is not used to calculate Android charges. Google Play determines the charged price from the Console product.
 
-**Pricing reconciliation warning (verified 2026-12-29):** Production `/vendors` and `app/api/billing/checkout/route.ts` currently display and route Bronze/Silver/Gold to active Stripe links at $4.99/$14.99/$29.99 per month, plus the $149 lifetime link. Stripe also has nine additional active links not referenced by the current production checkout route; their vendor tiers are $9.99/$24.99/$49.99, while their theme/event amounts match the current production packages. Do not create Play Console products or change links/prices until the owner confirms which vendor price schedule is intended.
+**Pricing source of truth:** The current production checkout route maps Bronze/Silver/Gold to the active Stripe offers at $4.99/$14.99/$29.99 per month, plus the $149 lifetime offer. The current theme offers are Street Style $4.99 one-time, Creator Themes $9.99/month, and Brand Studio $19.99/month; event packages are $4.99/$14.99/$29.99 one-time. Use the product table above for the Play catalog. Additional legacy Stripe links at older vendor prices are not referenced by the current checkout route; do not use those legacy links as Play product prices or deactivate them without a separate link-impact review.
 
 ## Android TWA wrapper change (manual; source is not in this repository)
 
-The repository contains the PWA and Digital Asset Links, but no Android Studio/Bubblewrap project or `twa-manifest.json`. Therefore the Play Billing capability cannot be enabled or rebuilt from this repository.
+The checked StreetSpot repositories do not contain an Android Studio/Bubblewrap project, twa-manifest.json, Gradle wrapper, Android manifest, or signed AAB. The Android wrapper source and signing identity must be located before a Play Billing-enabled build can be produced. Do not create a new package or replace the existing Play App Signing identity.
 
 If the published app was generated with Bubblewrap, in the wrapper project's `twa-manifest.json`, enable:
 
@@ -64,7 +82,7 @@ Official setup guide: https://developer.chrome.com/docs/android/trusted-web-acti
 9. In Play Console monetization settings, enable Real-time developer notifications and select the Pub/Sub topic.
 10. Create a Pub/Sub push subscription targeting `https://streetspotapp.com/api/webhooks/google-play`. Configure authenticated push with an OIDC service account. Set the audience and email to match the Vercel environment variables below. Grant the Pub/Sub service agent permission to mint OIDC tokens for that push service account, and set a push acknowledgement deadline of at least 60 seconds to allow purchase-token verification to complete.
 11. Upload and test the rebuilt TWA package with Play Billing enabled. Test a subscription purchase, pending purchase, cancellation, renewal, grace period, restore, one-time purchase, refund/revocation, and RTDN delivery.
-12. Only after the above checks pass, enable the two feature flags in Vercel and deploy the reviewed PR.
+12. Only after the above checks pass, configure the server credentials and billing flags, rebuild the Play-enabled Android TWA, and release through the Play testing track before any production rollout.
 
 ## Environment variables
 
@@ -82,16 +100,16 @@ Set these in **Vercel > Project > Settings > Environment Variables**. Never put 
 
 The legacy `ANDROID_PUBLISHER_SERVICE_ACCOUNT_JSON` name is accepted as a compatibility fallback; use `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` for new configuration.
 
-Existing server variables remain required: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the Stripe webhook/sync variables. No Google Play secret belongs in Supabase client configuration. The migration is pending review and has not been applied to Supabase; the Google API credential is used by Vercel server routes.
+Existing server variables remain required: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the Stripe webhook/sync variables. No Google Play secret belongs in Supabase client configuration. The production migration has been applied. The Google API credential is used only by Vercel server routes and must never be exposed to the browser or Supabase client.
 
 ## Supabase migration and rollout order
 
-1. Review and apply `supabase/migrations/20261231041937_hybrid_stripe_google_play_billing.sql` to the intended Supabase project.
-2. Confirm `account_entitlements` exposes the new provider columns and that the service-role-only `google_play_purchase_records` and `google_play_rtdn_events` tables exist.
-3. Deploy the reviewed Next.js branch to a preview environment with server flags false. Existing Stripe checkout/webhooks remain available.
-4. Rebuild/release the Android TWA with Play Billing enabled and create/activate the Play Console products.
-5. Configure service-account and RTDN variables, verify authenticated Pub/Sub delivery, then set `GOOGLE_PLAY_BILLING_ENABLED=true`.
-6. Set `NEXT_PUBLIC_GOOGLE_PLAY_BILLING_ENABLED=true` only in the build used by the Play Billing-enabled Android app. Rebuild the website deployment so the client flag is included.
-7. Run license-tester purchase and restore tests before production rollout.
+1. Already completed: migration 20261231041937_hybrid_stripe_google_play_billing.sql was applied to production Supabase project cdmxgadatzkbqcphkhqv on 2026-12-31 UTC. The provider fields and service-role-only purchase/RTDN ledgers are present.
+2. Keep both Play Billing flags disabled until the signed Android wrapper is located, rebuilt with Play Billing support, and installed from a Play testing track.
+3. Create and activate all ten exact product IDs in Play Console, with subscription base plans and regional prices matching the product table above.
+4. Link the Google Cloud project in Play Console, enable Android Publisher API, and configure a dedicated least-privilege service account. Store its credential only in a server-side Vercel environment variable.
+5. Configure authenticated Pub/Sub RTDN push to https://streetspotapp.com/api/webhooks/google-play; verify OIDC audience/service-account identity and test delivery. The backend must call Android Publisher after each notification to retrieve authoritative purchase state.
+6. Add license testers and run purchase, pending, restore, renewal, cancellation, grace/hold, expiry, refund/revoke, duplicate-message, and cross-provider conflict tests.
+7. Only after all checks pass, configure server credentials and flags in Vercel, enable the client flag in the Play-enabled TWA build, deploy, and verify the production readiness endpoint. Do not enable either flag before the signed wrapper and Console products exist.
 
 The code refuses to grant access from a client purchase response alone. The backend verifies purchase tokens with Android Publisher API, acknowledges verified purchases, and RTDN re-verifies state changes. Existing active account entitlements block a second purchase for the same vendor/theme benefit to reduce double billing.
