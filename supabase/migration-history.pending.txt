@@ -1,2 +1,1 @@
-# Proposed in feature/google-play-billing-hybrid; not applied to production.
-20261229120000
+# No pending migrations after applying hybrid_stripe_google_play_billing on 2026-12-31.

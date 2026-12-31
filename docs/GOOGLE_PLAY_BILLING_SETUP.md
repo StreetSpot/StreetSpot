@@ -86,7 +86,7 @@ Existing server variables remain required: `SUPABASE_URL`, `SUPABASE_SERVICE_ROL
 
 ## Supabase migration and rollout order
 
-1. Review and apply `supabase/migrations/20261229120000_hybrid_stripe_google_play_billing.sql` to the intended Supabase project.
+1. Review and apply `supabase/migrations/20261231041937_hybrid_stripe_google_play_billing.sql` to the intended Supabase project.
 2. Confirm `account_entitlements` exposes the new provider columns and that the service-role-only `google_play_purchase_records` and `google_play_rtdn_events` tables exist.
 3. Deploy the reviewed Next.js branch to a preview environment with server flags false. Existing Stripe checkout/webhooks remain available.
 4. Rebuild/release the Android TWA with Play Billing enabled and create/activate the Play Console products.

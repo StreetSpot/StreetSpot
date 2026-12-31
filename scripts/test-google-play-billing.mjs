@@ -17,7 +17,7 @@ const [verifyRoute, rtdnRoute, statusRoute, migration, client, billing, docs] = 
   readFile(new URL("../app/api/google-play/verify/route.ts", import.meta.url), "utf8"),
   readFile(new URL("../app/api/webhooks/google-play/route.ts", import.meta.url), "utf8"),
   readFile(new URL("../app/api/google-play/status/route.ts", import.meta.url), "utf8"),
-  readFile(new URL("../supabase/migrations/20261229120000_hybrid_stripe_google_play_billing.sql", import.meta.url), "utf8"),
+  readFile(new URL("../supabase/migrations/20261231041937_hybrid_stripe_google_play_billing.sql", import.meta.url), "utf8"),
   readFile(new URL("../lib/google-play-billing-client.ts", import.meta.url), "utf8"),
   readFile(new URL("../lib/google-play-billing.ts", import.meta.url), "utf8"),
   readFile(new URL("../docs/GOOGLE_PLAY_BILLING_SETUP.md", import.meta.url), "utf8"),
