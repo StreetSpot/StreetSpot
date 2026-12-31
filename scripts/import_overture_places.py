@@ -342,10 +342,10 @@ def main() -> int:
             break
         for row in rows:
             try:
-                vendor, location = make_candidate(row, release)
+                vendor, location, provenance = make_candidate(row, release)
                 if not (-90 <= location["latitude"] <= 90 and -180 <= location["longitude"] <= 180):
                     continue
-                batch.append((vendor, location))
+                batch.append((vendor, location, provenance))
             except (TypeError, ValueError):
                 continue
         if len(batch) >= args.batch_size:
