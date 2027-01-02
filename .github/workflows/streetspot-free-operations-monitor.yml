@@ -55,12 +55,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 \
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --connect-timeout 5 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             "${SUPABASE_URL%/}/auth/v1/health")"
           if [ "$status" != "200" ]; then
-            echo "::error::Supabase Auth health returned HTTP $status"
+            echo "::error::Supabase Auth health returned HTTP $status after retries"
             exit 1
           fi
           echo "PASS Supabase Auth HTTP $status"
@@ -70,6 +71,7 @@ jobs:
         run: echo "::notice::Supabase check skipped. Configure repository variables SUPABASE_URL and SUPABASE_ANON_KEY to enable it."
 
       - name: Inspect open pull requests and their CI checks
+        if: ${{ always() }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPOSITORY: ${{ github.repository }}
